@@ -518,6 +518,14 @@
          border:none; color:var(--muted); display:flex; align-items:center; justify-content:center;
          cursor:pointer; opacity:.6;}
   .aba-x:hover{opacity:1; color:var(--danger); background:var(--hover);}
+  /* Aba "Pendências" (v8.36.0): a primeira da fila, antes dos técnicos, tracejada
+     em âmbar — não é um técnico, é a lista de onde os técnicos recebem trabalho.
+     Aberta, a borda fica cheia. Sem fundo próprio, como as outras abas. */
+  .aba.aba-pend{border-style:dashed; border-color:var(--amber-dim); color:var(--amber); padding:0 10px; gap:6px;}
+  .aba.aba-pend:hover{background:var(--hover);}
+  .aba.aba-pend.aberta{border-style:solid; border-color:var(--amber); font-weight:600;}
+  .pend-cnt{font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; padding:1px 6px;
+            border-radius:999px; background:var(--amber); color:#241705; line-height:1.4;}
   .aba-mais{width:26px; height:26px; padding:0; border-radius:50%; flex:none; background:none;
             border:1px dashed var(--line); color:var(--muted); cursor:pointer;
             display:flex; align-items:center; justify-content:center;}
@@ -568,6 +576,92 @@
      ícone de dentro é quem carrega o realce de hover da v6.7.0 e a entrada da
      parada no traçado, e os dois não se cruzam. */
   .leaflet-marker-icon{transition:opacity .26s linear;}
+
+  /* ---- Pendências (v8.36.0): a gaveta sobre o mapa, à esquerda ----
+     Pedido do usuário ("mapeamento programado": entregas que esperam para serem
+     feitas juntas), na forma que ele escolheu na COMPARACAO-PENDENCIAS.html: a
+     "D", mescla de duas propostas — a entrada é a aba do cabeçalho e ela abre
+     esta gaveta, enquanto o painel da direita continua com a viagem do técnico.
+     Cartão opaco (sem borrão: cabe no modo leve sem exceção). Abre e fecha pelo
+     `hidden`, sem animação. */
+  .gaveta-pend{position:absolute; top:12px; left:12px; bottom:12px; width:340px; z-index:1100;
+               background:var(--panel); border:1px solid var(--line); border-radius:14px;
+               box-shadow:0 8px 24px var(--sombra); padding:14px; overflow-y:auto;
+               display:flex; flex-direction:column; gap:12px; font-size:13px;}
+  /* O zoom do Leaflet mora no canto que a gaveta cobre: ele anda junto */
+  body.pend-aberta .leaflet-top.leaflet-left{left:364px;}
+  .gaveta-pend .gp-tit{display:flex; align-items:center; justify-content:space-between; gap:8px;
+               color:var(--amber); font-weight:600; font-size:11.5px;}
+  .gaveta-pend .gp-tit small{color:var(--muted); font-weight:400;}
+  .gaveta-pend .gp-fechar{background:none; border:1px solid transparent; border-radius:6px; color:var(--muted);
+               width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0;}
+  .gaveta-pend .gp-fechar:hover{color:var(--text); border-color:var(--teal);}
+  .gaveta-pend .gp-fechar svg{width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round;}
+  .gaveta-pend .gp-linha{display:flex; gap:6px; align-items:center;}
+  .gaveta-pend input[type="search"], .gaveta-pend select{height:34px; border-radius:7px; border:1px solid var(--line);
+               background:var(--panel-2); color:var(--text); padding:0 9px; font:inherit; font-size:13px; min-width:0;}
+  .gaveta-pend input[type="search"]{flex:1;}
+  .gaveta-pend .gp-bt{height:34px; padding:0 11px; border-radius:7px; border:1px solid var(--line); background:none;
+               color:var(--text); font:inherit; font-size:13px; white-space:nowrap; cursor:pointer;}
+  .gaveta-pend .gp-bt:hover:not(:disabled){background:var(--hover); border-color:var(--teal);}
+  .gaveta-pend .gp-bt:disabled{opacity:.4; cursor:default;}
+  .gaveta-pend .gp-bt.amber{border-color:var(--amber); color:var(--amber); font-weight:600;}
+  .gaveta-pend .gp-bt.teal{border-color:var(--teal); color:var(--teal);}
+  .gaveta-pend .gp-dica{color:var(--muted); font-size:11.5px; line-height:1.4;}
+  .gaveta-pend .gp-aviso{font-size:11.5px; color:var(--teal); display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .gaveta-pend .gp-aviso.alerta{color:var(--amber);}
+  .gaveta-pend .gp-aviso small{color:var(--muted);}
+  .gaveta-pend .gp-aviso button{background:none; border:none; color:var(--amber); font:inherit; cursor:pointer; padding:0; text-decoration:underline;}
+  .gaveta-pend .gp-resultados{display:flex; flex-direction:column;}
+  .gaveta-pend .gp-res{display:flex; align-items:center; gap:8px; padding:6px 2px; border-top:1px solid var(--line); cursor:pointer;}
+  .gaveta-pend .gp-res:first-child{border-top:none;}
+  .gaveta-pend .gp-res:hover{background:var(--hover);}
+  .gaveta-pend .gp-res .nm{flex:1; min-width:0;}
+  .gaveta-pend .gp-res small, .gaveta-pend .gp-item small{display:block; color:var(--muted); font-size:10.5px;}
+  .gaveta-pend .gp-res .mais{color:var(--amber); font-weight:700;}
+  .gaveta-pend .gp-grupo{border:1px solid var(--line); border-left:3px solid var(--g); border-radius:8px; padding:8px 10px;
+               display:flex; flex-direction:column; gap:6px;}
+  .gaveta-pend .gp-grupo .gt{display:flex; justify-content:space-between; align-items:baseline; font-weight:600;}
+  .gaveta-pend .gp-grupo .gt small{color:var(--muted); font-weight:400; font-family:'JetBrains Mono',monospace; font-size:10.5px;}
+  .gaveta-pend .gp-grupo .gl{color:var(--muted); font-size:11.5px; line-height:1.4;}
+  .gaveta-pend .gp-grupo .gl .inc{color:var(--teal);}
+  .gaveta-pend .gp-lista{display:flex; flex-direction:column;}
+  .gaveta-pend .gp-item{display:grid; grid-template-columns:auto 1fr auto auto; gap:0 8px; align-items:center;
+               padding:7px 0; border-top:1px solid var(--line);}
+  .gaveta-pend .gp-item:first-child{border-top:none;}
+  .gaveta-pend .gp-item .nm{font-weight:600; min-width:0; overflow-wrap:anywhere;}
+  .gaveta-pend .dono{font-size:10.5px; font-weight:600; color:var(--text); white-space:nowrap;}
+  .gaveta-pend .dono i{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:0;}
+  .gaveta-pend .gp-item .tipo{font-size:10.5px; color:var(--muted);}
+  .gaveta-pend .idade{width:30px; height:22px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+               font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; color:#241705;}
+  .gaveta-pend .idade.mini{display:inline-flex; width:auto; height:18px; padding:0 5px; vertical-align:1px;}
+  /* ⚠️ Vermelho do tema claro com texto escuro = 3,1:1; com branco, ~5,6:1 */
+  :root[data-tema="claro"] .gaveta-pend .idade.velha, :root[data-tema="claro"] .pin-pend.velha{color:#fff;}
+  .gaveta-pend .gp-acao{background:none; border:1px solid var(--line); border-radius:6px; color:var(--muted); cursor:pointer;
+               width:32px; height:32px; padding:0; display:flex; align-items:center; justify-content:center;}
+  .gaveta-pend .gp-acao svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+  .gaveta-pend .gp-acao.ok:hover{color:var(--teal); border-color:var(--teal);}
+  .gaveta-pend .gp-acao.tirar:hover{color:var(--danger); border-color:var(--danger);}
+  /* ✓ e ✕ com 32px e 8px entre eles (v8.37.0; eram 26×24 colados a 2px, e o ✕
+     é o que apaga), e 40px no toque, como os botões de ícone desde a v8.23.1 */
+  .gaveta-pend .gp-acoes{display:flex; gap:8px;}
+  @media (pointer:coarse){
+    .gaveta-pend .gp-acao, .gaveta-pend .gp-fechar{width:40px; height:40px;}
+  }
+  .gaveta-pend .gp-rota{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0;
+               border-top:1px solid var(--line);}
+  .gaveta-pend .gp-rota:first-child{border-top:none;}
+  /* O quadradinho da pendência no mapa: os dias de espera escritos, numa das
+     três cores (0–2 neutro, 3–5 âmbar, 6+ vermelho). Anel = grupo sugerido ou,
+     se já está numa rota, a cor do técnico dono. */
+  .pin-pend{width:28px; height:20px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+            font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700; color:#241705;
+            border:2px solid #0C1418;}
+  @media (max-width:760px){
+    .gaveta-pend{position:fixed; top:auto; left:8px; right:8px; bottom:8px; width:auto; max-height:70vh;}
+    body.pend-aberta .leaflet-top.leaflet-left{left:0;}
+  }
 
   /* Faixa de "tem planejamento guardado" (v8.5.0). Fica entre o cabeçalho e o
      mapa, aparece só quando há o que restaurar e some assim que a pessoa
@@ -675,7 +769,8 @@
   /* Sombra desfocada é repintada junto com o que passa atrás dela */
   :root[data-leve="1"] .guia, :root[data-leve="1"] .console,
   :root[data-leve="1"] .modulo-movel,
-  :root[data-leve="1"] .retomar-dia{box-shadow:none !important;}
+  :root[data-leve="1"] .retomar-dia,
+  :root[data-leve="1"] .gaveta-pend{box-shadow:none !important;}
   /* Os dois que o modo leve já força NÃO somem mais (v8.25.0): ficam no menu
      "Exibição", travados e com o motivo escrito — ver aplicarModoLeve(). O ímã
      continua sumindo junto com as janelas, pela regra dele. */
@@ -1394,6 +1489,21 @@
      principal passou a dizer o RESULTADO ("Otimizar e traçar"), não a mecânica. */
   .btn-row .go-btn.principal{flex:2;}
   .btn-row .go-btn.alternativa{flex:1;}
+  /* Inverter (v8.35.0): ícone na linha dos botões de traçar, porque é uma ação
+     sobre a ORDEM da rota, como os outros dois. Contorno do idioma dos botões de
+     ícone (sem fundo próprio, traço --text), na altura dos vizinhos. */
+  /* ⚠️ Com o Inverter na linha, "Nesta ordem" quebrava em duas (89px, medido) e
+     os três botões iam a 54px de altura. Sem quebra, o alternativo fica do
+     tamanho do texto e quem cede espaço é o principal, que é o mais largo. */
+  .btn-row .go-btn{white-space:nowrap; padding-left:10px; padding-right:10px;}
+  .btn-row .btn-inverter{flex:none; width:40px; display:flex; align-items:center; justify-content:center;
+             background:none; border:1px solid var(--line); border-radius:7px; color:var(--text); padding:0;
+             cursor:pointer; transition:color .15s, background .15s, border-color .15s;}
+  .btn-row .btn-inverter svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7;
+             stroke-linecap:round; stroke-linejoin:round;}
+  .btn-row .btn-inverter:hover:not(:disabled){border-color:var(--teal); background:var(--hover);}
+  .btn-row .btn-inverter:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
+  .btn-row .btn-inverter:disabled{opacity:.35; cursor:default;}
 
   /* Mensagem de status/erro exibida abaixo dos botões */
   /* Frase inteira ("Ordem otimizada e rota traçada."), não dado (v8.21.0) */
@@ -2164,6 +2274,9 @@
 
   <main>
     <div id="map"></div>
+    <!-- Pendências (v8.36.0): gaveta à esquerda do mapa, aberta pela aba
+         "Pendências" do cabeçalho. Desenhada por pendRender(). -->
+    <aside class="gaveta-pend" id="gavetaPend" hidden aria-label="Entregas pendentes"></aside>
     <!-- Colunas auxiliares (v4.4; até cinco desde a v8.30.0). Ordem na tela:
          mapa · … · coluna 3 · coluna 2 · painel. Cada uma só aparece quando
          tem algum módulo dentro, e não há buraco: se uma esvazia, as da
@@ -2315,6 +2428,14 @@
                   title="O app escolhe a melhor sequência e já traça a rota. As paradas prioritárias continuam fixas na frente.">Rota otimizada</button>
           <button class="go-btn secondary alternativa" id="routeBtn"
                   title="Traça na ordem que está na lista, sem reordenar nada">Nesta ordem</button>
+          <!-- Inverter a ordem (v8.35.0): origem → E → D → C → B → A. Só sem
+               prioritárias (escolha do usuário). Com rota traçada, já retraça. -->
+          <button class="btn-inverter" id="inverterBtn" type="button" aria-label="Inverter a ordem das paradas" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 4v16M8 4L4.5 7.5M8 4l3.5 3.5"/>
+              <path d="M16 20V4M16 20l-3.5-3.5M16 20l3.5-3.5"/>
+            </svg>
+          </button>
         </div>
         <!-- Voltar para a origem (v6.3): entra como último ponto da viagem -->
         <label class="opcao-rota" title="A volta entra na distância, no tempo, no mapa e no roteiro do campo">
@@ -2594,7 +2715,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.34.0';
+const VERSAO = '8.37.0';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -3048,7 +3169,9 @@ function animarTrocaDeAba(trocaAgora){
   }, DUR_SAIDA_ABA);
 }
 
-function trocarTecnico(i){
+// `depois` (v8.36.0): o que fazer quando a troca terminar — as pendências mandam
+// paradas para a aba de destino e precisam esperar a passagem de 100ms
+function trocarTecnico(i, depois){
   if (!tecnicos[i] || i === abaPedida) return;
   abaPedida = i;
   animarTrocaDeAba(() => {
@@ -3057,10 +3180,12 @@ function trocarTecnico(i){
     carregarDoTecnico(tecnicos[i]);
     realcarCamadas();
     renderAbas();
+    if (typeof depois === 'function') depois();
   });
 }
 
-function adicionarTecnico(){
+// ⚠️ `depois` só vale se for função: o botão "+" chama esta com o EVENTO do clique
+function adicionarTecnico(depois){
   animarTrocaDeAba(() => {      // abrir uma aba também troca o painel de dono
     salvarNoTecnico(tecnicos[tecnicoAtivo]);
     tecnicos.push(novoTecnico());
@@ -3073,6 +3198,7 @@ function adicionarTecnico(){
     if (o) setOrigin(o.lat, o.lng, o.label, false);
     realcarCamadas();
     renderAbas();
+    if (typeof depois === 'function') depois();
   });
 }
 
@@ -3232,6 +3358,11 @@ function restaurarDia(){
   });
   if (!tecnicos.length) tecnicos = [novoTecnico()];
   tecnicoAtivo = Math.min(d.ativo || 0, tecnicos.length - 1);
+  /* ⚠️ `abaPedida` acompanha (corrigido na v8.36.0, achado no teste das
+     pendências): ele é a guarda "já estou nessa aba" de trocarTecnico(). Sem
+     isto, restaurar um dia que estava com a 2ª aba aberta deixava abaPedida em
+     0, e o clique na 1ª aba não fazia nada — a guarda achava que já estava lá. */
+  abaPedida = tecnicoAtivo;
   /* O pino da origem é redesenhado a partir do que foi guardado — de TODAS as
      abas (v8.26.0). Até aqui só a aba aberta ganhava o dela, por setOrigin; as
      outras voltavam com a origem escrita no campo e sem pino nenhum no mapa
@@ -3279,6 +3410,7 @@ function renderAbas(){
   const barra = document.getElementById('abasTecnicos');
   if (!barra) return;
   barra.innerHTML = '';
+  barra.appendChild(abaPendencias());   // a primeira da fila (v8.36.0)
   tecnicos.forEach((t, i) => {
     const ativa = i === tecnicoAtivo;
     const el = document.createElement('div');
@@ -3307,7 +3439,8 @@ function renderAbas(){
     el.ondblclick = ev => {
       if (ev.target.closest('.aba-x') || ev.target.closest('.aba-cor')) return;
       if (!ativa) trocarTecnico(i);
-      renomearTecnico(i, barra.children[i].querySelector('.aba-nome'));
+      // ⚠️ Pelo papel, e não por children[i]: a aba de pendências vem antes (v8.36.0)
+      renomearTecnico(i, barra.querySelectorAll('.aba[role="tab"]')[i].querySelector('.aba-nome'));
     };
     const x = el.querySelector('.aba-x');
     if (x) x.onclick = ev => { ev.stopPropagation(); fecharTecnico(i); };
@@ -4113,6 +4246,8 @@ function importClients(grupos, filename, salvoEm){
       marker.on('mouseover', () => realcarPeloMarcador(pt, true));
       marker.on('mouseout',  () => realcarPeloMarcador(pt, false));
       marker.getElement().classList.add('ponto-cliente');   // para o foco do trecho (v8.33.0)
+      // Com grupos de pendências na tela, o clique inclui o cliente num grupo (v8.36.0)
+      marker.on('click', () => pendCliqueNoCliente(pt, marker));
       clientPoints.push({ ...pt, marker });
     });
   });
@@ -4434,7 +4569,10 @@ function rotuloLongo(iso){ const d = dataDeIso(iso); return `${DIAS_LONGOS[d.get
    que valem para todas as cidades. */
 var CHAVE_MUNICIPIOS = 'hg_municipios';
 var municipiosConhecidos = null, filaMunicipios = [], buscandoMunicipio = false, municipiosFalhos = new Set();
-function chaveCoord(lat, lng){ return Number(lat).toFixed(4) + ',' + Number(lng).toFixed(4); }
+/* ⚠️ Aqui havia uma SEGUNDA `chaveCoord` (4 casas), tirada na v8.36.0: em
+   JavaScript a última declaração de uma função vence, e a de 5 casas (da
+   retomada por link, mais abaixo) é a que sempre rodou — inclusive para este
+   cache. Tirar não muda nada; deixar enganava quem lesse esta seção. */
 function municipioDaParada(s){
   if (!s || !isFinite(s.lat)) return null;
   if (!municipiosConhecidos){
@@ -4823,6 +4961,501 @@ document.getElementById('zerarRoteiroBtn').onclick = () => {
   zerarRoteiro();
 };
 
+/* ---------------- Pendências: entregas em aberto (v8.36.0) ----------------
+   Pedido do usuário: "criar espécie de mapeamento programado, colocar diversas
+   entregas pendentes e rota entre as entregas, com possibilidade de
+   desmembramento" — a empresa recebe pedido de toner o tempo todo e às vezes
+   segura entregas para juntar e fazer tudo com mais planejamento.
+   Forma escolhida por ele (COMPARACAO-PENDENCIAS.html, proposta D): a aba
+   "Pendências" no cabeçalho abre uma gaveta à esquerda do mapa; o painel da
+   direita continua com a viagem do técnico aberto.
+
+   ⚠️ FICA NESTE COMPUTADOR (decisão dele), em `hg_pendencias`, já no formato que
+   o servidor vai receber: {v:1, itens:[{id, lat, lng, nome, cliente, pid, tipo,
+   criada, entregue}]} — horas em epoch ms, como as conclusões do campo (A2).
+   A entregue NÃO é apagada: fica 90 dias como histórico (é dado de métrica:
+   quanto tempo uma entrega espera), e depois sai.
+
+   ⚠️ "NA ROTA DE" É CALCULADO, não guardado: a pendência está na rota de um
+   técnico se a viagem dele tem uma parada na mesma coordenada (`pendDono`).
+   Tirar a parada da viagem devolve a pendência para a lista sozinha, e o nome
+   do técnico pode mudar à vontade — não há id de técnico para envelhecer.
+
+   ⚠️ A baixa é À MÃO, enquanto não há servidor: "✓" em cada uma, ou "Dar baixa"
+   em todas as da rota de um técnico. Com o servidor, ela virá do "Marcar como
+   concluída" do campo. Toda baixa e toda exclusão têm "Desfazer".
+
+   ⚠️ A seção usa `var` e função: renderAbas() e renderStopsList() chamam daqui
+   e rodam na CARGA, antes de a seção ser lida — com `let` a zona morta
+   derrubaria o app (a mesma regra das seções de feriados e do Zerar). */
+var CHAVE_PEND = 'hg_pendencias';
+var pendItens = null;                 // carregada na primeira leitura
+var pendAberta = false;               // a gaveta (só na sessão)
+var pendGrupo = new Map();            // 'p:<id>' | 'c:<id do cliente>' -> grupo (só na sessão)
+var pendN = 0;                        // quantos grupos a última sugestão fez
+var pendEquilibrar = true;
+var pendCamada = null;                // quadradinhos e contornos no mapa
+var pendDesfazer = [];                // pilha de {texto, desfazer}: baixas e exclusões da sessão (v8.37.0)
+var PEND_MAX_DESFAZER = 20;
+var pendAvisoAlerta = false;          // o aviso é uma recusa (âmbar), e não um sucesso (teal)
+var pendKEscolhido = 0;               // quantas rotas a pessoa escolheu antes de sugerir
+var pendBusca = '';
+var pendTipo = '';
+var PEND_DIAS_HISTORICO = 90;
+var CORES_GRUPO_PEND = ['#F2A93C', '#A78BFA', '#5BC0F8', '#F97EB9', '#B8E04A', '#FF9A6B'];
+var SVG_PEND_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var SVG_PEND_X  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function pendLer(){
+  if (pendItens) return pendItens;
+  try{
+    const d = JSON.parse(localStorage.getItem(CHAVE_PEND) || 'null');
+    pendItens = (d && Array.isArray(d.itens)) ? d.itens : [];
+  }catch(e){ pendItens = []; }
+  const limite = Date.now() - PEND_DIAS_HISTORICO * 864e5;
+  pendItens = pendItens.filter(x => !x.entregue || x.entregue > limite);
+  return pendItens;
+}
+function pendSalvar(){
+  try{ localStorage.setItem(CHAVE_PEND, JSON.stringify({ v:1, itens: pendLer() })); }catch(e){}
+}
+function pendAbertas(){ return pendLer().filter(x => !x.entregue); }
+function pendDias(x){ return Math.max(0, Math.floor((Date.now() - x.criada) / 864e5)); }
+function pendCorIdade(d){ return d >= 6 ? 'var(--danger)' : d >= 3 ? 'var(--amber)' : '#9FB3BF'; }
+/* ⚠️ No tema claro o vermelho (#B93B2B) com o texto escuro de sempre dava 3,1:1
+   — a pendência mais urgente era a menos legível (revisão de usabilidade de
+   29/11/2026). A classe `velha` troca o texto para branco só no tema claro. */
+function pendClasseIdade(d){ return d >= 6 ? ' velha' : ''; }
+// O nome do técnico (ou do grupo) vai na cor do texto, com uma bolinha na cor
+// dele: a cor fixa direto sobre o branco do tema claro ficava a 2:1.
+function pendMarcaCor(cor, texto){ return `<span class="dono"><i style="background:${cor}"></i>${texto}</span>`; }
+function pendDono(x){
+  const k = chaveCoord(x.lat, x.lng);
+  for (let i = 0; i < tecnicos.length; i++){
+    const lista = i === tecnicoAtivo ? stops : (tecnicos[i].stops || []);
+    if (lista.some(sp => chaveCoord(sp.lat, sp.lng) === k)) return i;
+  }
+  return -1;
+}
+function pendLivres(){ return pendAbertas().filter(x => pendDono(x) < 0); }
+
+// A aba do cabeçalho, desenhada por renderAbas()
+function abaPendencias(){
+  const n = pendAbertas().length;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'aba aba-pend' + (pendAberta ? ' aberta' : '');
+  b.setAttribute('aria-expanded', String(pendAberta));
+  b.title = pendAberta ? 'Fechar as pendências'
+                       : `Entregas pendentes${n ? ` (${n} em aberto)` : ''}: lançar, agrupar por proximidade e mandar para a rota de um técnico`;
+  b.innerHTML = 'Pendências' + (n ? `<span class="pend-cnt">${n}</span>` : '');
+  b.onclick = () => abrirPendencias(!pendAberta);
+  return b;
+}
+// Chamada por renderStopsList(): o contador e "na rota de" acompanham a viagem
+function pendAtualizar(){
+  const aba = document.querySelector('.aba-pend');
+  if (aba){
+    const n = pendAbertas().length, cnt = aba.querySelector('.pend-cnt');
+    if (n && cnt) cnt.textContent = n;
+    else if (n || cnt) renderAbas();
+  }
+  if (pendAberta) pendRender();
+}
+function abrirPendencias(abrir){
+  pendAberta = abrir;
+  document.body.classList.toggle('pend-aberta', abrir);
+  renderAbas();
+  pendRender();
+  // ⚠️ renderAbas() redesenha a aba e o foco caía no corpo da página; abrindo,
+  // ele vai para a busca da gaveta (ou o fechar, sem base) — v8.37.0.
+  if (abrir){
+    pendEnquadrar();
+    const alvo = document.querySelector('#pendBusca:not(:disabled)') || document.querySelector('.gaveta-pend .gp-fechar');
+    if (alvo) alvo.focus();
+  }
+  else { const a = document.querySelector('.aba-pend'); if (a) a.focus(); }
+}
+// Enquadra as pendências na parte do mapa que a gaveta e o painel não cobrem
+function pendEnquadrar(){
+  const pts = pendAbertas().map(x => [x.lat, x.lng]);
+  if (!map || !pts.length) return;
+  const larg = window.matchMedia('(max-width:760px)').matches ? 40 : 380;
+  map.fitBounds(L.latLngBounds(pts), { paddingTopLeft:[larg, 40], paddingBottomRight:[40 + folgaDasColunas(), 40],
+                                       maxZoom: 14, animate:false });
+}
+
+function pendLancar(c){
+  const k = chaveCoord(c.lat, c.lng);
+  if (pendAbertas().some(x => chaveCoord(x.lat, x.lng) === k && x.nome === c.name)){
+    pendAviso(`${c.name} já está nas pendências.`, true);
+    pendRender();
+    const cb = document.getElementById('pendBusca'); if (cb) cb.focus();
+    return;
+  }
+  pendLer().push({ id: 'pd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+                   lat: c.lat, lng: c.lng, nome: c.name, cliente: c.cliente || '', pid: c.id || null,
+                   tipo: pendTipo || '', criada: Date.now(), entregue: null });
+  pendSalvar();
+  pendBusca = '';
+  pendAviso(`${c.name} entrou nas pendências.`);
+  renderAbas();
+  pendRender();
+  const campo = document.getElementById('pendBusca'); if (campo) campo.focus();
+}
+/* Baixa e exclusão vão para uma PILHA de desfazer (v8.37.0). Até a v8.36.0 era
+   uma foto da lista inteira e uma só: a ação seguinte — ou qualquer aviso, até
+   o de lançar — apagava a foto, e um ✕ seguido de uma baixa fazia a pendência
+   sumir de vez (pego pelo agente de usabilidade em 29/11/2026).
+   ⚠️ Cada entrada guarda o CONTRÁRIO da ação, e não uma foto: com a pilha, uma
+   foto antiga restaurada depois de um lançamento novo apagaria o lançamento. */
+function pendMudar(texto, fn, desfazer){
+  fn();
+  pendSalvar();
+  pendDesfazer.push({ texto, desfazer });
+  if (pendDesfazer.length > PEND_MAX_DESFAZER) pendDesfazer.shift();
+  pendAvisoTexto = ''; pendAvisoAlerta = false;
+  renderAbas();
+  pendRender();
+  pendFocoDepois();
+}
+/* A gaveta é redesenhada por innerHTML e o botão clicado deixa de existir: o
+   foco caía no corpo da página e quem usa teclado perdia o lugar (achado pelo
+   agente testador). Vai para o "Desfazer", que é a próxima coisa que a pessoa
+   pode querer; sem ele, para a busca. */
+function pendFocoDepois(){
+  const alvo = document.querySelector('#gavetaPend [data-pend-desfazer]') || document.querySelector('#pendBusca:not(:disabled)');
+  if (alvo) alvo.focus({ preventScroll: true });
+}
+function pendEntregue(id){
+  const x = pendLer().find(y => y.id === id); if (!x) return;
+  pendMudar(`Baixa: ${x.nome}.`, () => { x.entregue = Date.now(); }, () => pendReabrir([id]));
+}
+function pendExcluir(id){
+  const i = pendLer().findIndex(y => y.id === id); if (i < 0) return;
+  const x = pendItens[i];
+  pendMudar(`${x.nome} saiu das pendências.`, () => { pendItens = pendItens.filter(y => y.id !== id); },
+            () => { if (!pendLer().some(y => y.id === id)) pendItens.splice(Math.min(i, pendItens.length), 0, x); });
+}
+function pendBaixaDoTecnico(i){
+  const daRota = pendAbertas().filter(x => pendDono(x) === i);
+  if (!daRota.length) return;
+  const ids = daRota.map(x => x.id);
+  pendMudar(`Baixa em ${daRota.length} ${daRota.length === 1 ? 'entrega' : 'entregas'} de ${tecnicos[i].nome}.`,
+            () => { const agora = Date.now(); daRota.forEach(x => x.entregue = agora); }, () => pendReabrir(ids));
+}
+function pendReabrir(ids){ pendLer().forEach(y => { if (ids.includes(y.id)) y.entregue = null; }); }
+function pendDesfazerUltima(){
+  const ultima = pendDesfazer.pop();
+  if (!ultima) return;
+  ultima.desfazer();
+  pendAvisoTexto = 'Desfeito: ' + ultima.texto.replace(/\.$/, '') + '.'; pendAvisoAlerta = false;
+  pendSalvar(); renderAbas(); pendRender();
+  pendFocoDepois();
+}
+var pendAvisoTexto = '';
+function pendAviso(t, alerta){ pendAvisoTexto = t; pendAvisoAlerta = !!alerta; }
+
+/* Sugestão por proximidade: k-médias sobre as pendências LIVRES (as que já estão
+   numa rota ficam de fora), rodado com cada uma como primeira semente; fica a
+   divisão mais compacta. ⚠️ "Grupos equilibrados" (padrão, decisão do usuário
+   na comparação) põe um teto de ⌈n/k⌉+1 paradas por grupo: pela distância pura,
+   com 3 rotas a base de teste juntou Criciúma e Içara em 9 paradas contra 2 em
+   Forquilhinha — certo para o mapa, errado para dividir o trabalho. */
+function pendSugerir(k){
+  const pts = pendLivres();
+  pendGrupo.clear();
+  if (!pts.length){ pendN = 0; pendAviso('Nenhuma pendência livre para agrupar.'); pendRender(); return; }
+  k = Math.max(1, Math.min(k, pts.length));
+  pendN = k;
+  const d2 = (a, b) => (a.lat - b.lat) ** 2 + ((a.lng - b.lng) * Math.cos(a.lat * Math.PI / 180)) ** 2;
+  const cap = Math.ceil(pts.length / k) + 1;
+  function rodar(s0){
+    let cs = [pts[s0]];
+    while (cs.length < k) cs.push(pts.reduce((m, q) => Math.min(...cs.map(c => d2(q, c))) > Math.min(...cs.map(c => d2(m, c))) ? q : m));
+    cs = cs.map(c => ({ lat: c.lat, lng: c.lng }));
+    let g = [];
+    for (let it = 0; it < 30; it++){
+      if (!pendEquilibrar){
+        g = pts.map(q => cs.map((c, i) => [d2(q, c), i]).sort((a, b) => a[0] - b[0])[0][1]);
+      } else {
+        const pares = [], cheio = Array(k).fill(0); g = Array(pts.length).fill(-1);
+        pts.forEach((q, j) => cs.forEach((c, i) => pares.push([d2(q, c), j, i])));
+        pares.sort((a, b) => a[0] - b[0]);
+        for (const [, j, i] of pares){ if (g[j] < 0 && cheio[i] < cap){ g[j] = i; cheio[i]++; } }
+      }
+      cs = cs.map((c, i) => { const m = pts.filter((q, j) => g[j] === i);
+        return m.length ? { lat: m.reduce((t, q) => t + q.lat, 0) / m.length, lng: m.reduce((t, q) => t + q.lng, 0) / m.length } : c; });
+    }
+    return { g, cs, custo: pts.reduce((t, q, j) => t + d2(q, cs[g[j]]), 0) };
+  }
+  let melhor = null;
+  pts.forEach((_, i) => { const r = rodar(i); if (!melhor || r.custo < melhor.custo) melhor = r; });
+  // Grupo 1 = o mais perto da origem, para a numeração fazer sentido
+  const o = originLatLng ? { lat: originLatLng[0], lng: originLatLng[1] } : map.getCenter();
+  const ordem = melhor.cs.map((c, i) => [d2(c, o), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  pts.forEach((q, j) => pendGrupo.set('p:' + q.id, ordem.indexOf(melhor.g[j])));
+  pendAvisoTexto = ''; pendAvisoAlerta = false;
+  pendRender();
+  pendEnquadrar();
+}
+// Quem está no grupo g: pendências livres e clientes da base incluídos
+function pendMembros(g){
+  const livres = pendLivres().filter(x => pendGrupo.get('p:' + x.id) === g);
+  const clientes = [];
+  pendGrupo.forEach((v, k) => { if (v === g && k.startsWith('c:')){
+    const c = clientPoints.find(cp => 'c:' + cp.id === k); if (c) clientes.push(c); } });
+  return { livres, clientes };
+}
+// Distância estimada: vizinho mais próximo saindo da origem e voltando, ×1,35
+// (rua não é reta). É só para comparar grupos; o km de verdade vem do traçado.
+function pendKm(pontos){
+  const km = (a, b) => Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 111 * Math.cos(a[0] * Math.PI / 180));
+  // ⚠️ Sem origem não há estimativa: usar o primeiro ponto como origem dava
+  // "~0 km" num grupo de uma parada (v8.37.0).
+  const o = originLatLng;
+  if (!o || !pontos.length) return null;
+  let at = o, rest = pontos.map(q => [q.lat, q.lng]), t = 0;
+  while (rest.length){ rest.sort((a, b) => km(at, a) - km(at, b)); t += km(at, rest[0]); at = rest.shift(); }
+  return Math.round((t + km(at, o)) * 1.35);
+}
+function pendCiclar(chave){
+  if (!pendN) return;
+  const g = pendGrupo.get(chave);
+  if (g === undefined) pendGrupo.set(chave, 0);
+  else if (g + 1 < pendN) pendGrupo.set(chave, g + 1);
+  else pendGrupo.delete(chave);
+  pendRender();
+}
+// Clique num cliente da base (sem pendência) com grupos na tela: entra num grupo
+function pendCliqueNoCliente(pt, marker){
+  if (!pendAberta || !pendN) return;
+  if (pendAbertas().some(x => chaveCoord(x.lat, x.lng) === chaveCoord(pt.lat, pt.lng))) return;
+  marker.closePopup();
+  pendCiclar('c:' + pt.id);
+}
+
+/* Mandar um grupo para a viagem de um técnico. As paradas são achadas na base
+   pela coordenada (como no planejamento guardado e na retomada por link); a
+   pendência cuja base sumiu vira parada avulsa. ⚠️ A avulsa é criada DEPOIS da
+   troca de aba: criada antes, a limpeza de avulsas soltas da troca a apagaria,
+   porque ainda não está na viagem de ninguém. */
+function pendMandar(g, alvo){
+  const { livres, clientes } = pendMembros(g);
+  if (!livres.length && !clientes.length) return;
+  [...pendGrupo].forEach(([k, v]) => { if (v === g) pendGrupo.delete(k); });
+  const aplicar = () => {
+    const indice = indicePorCoordenada();
+    const novas = [];
+    livres.forEach(x => {
+      const achado = acharNaBase(indice, { lat: x.lat, lng: x.lng, id: x.pid, name: x.nome, cliente: x.cliente });
+      const ponto = achado || novoPontoAvulso(x.lat, x.lng, x.nome);
+      novas.push(Object.assign(copiaDaParada(ponto), { tipo: x.tipo || '' }));
+    });
+    clientes.forEach(c => novas.push(copiaDaParada(c)));
+    const entram = novas.filter(n => !stops.some(sp => sp.id === n.id));
+    stops.push(...entram);
+    reordenarPorPrioridade();
+    renderChecklist();
+    renderStopsList();
+    paradasMudaram();
+    const nome = tecnicos[tecnicoAtivo].nome;
+    setStatus(`${entram.length} ${entram.length === 1 ? 'parada entrou' : 'paradas entraram'} na viagem de ${nome}. Agora é só traçar a rota.`, true);
+    pendAviso(`${entram.length} para a viagem de ${nome}.`);
+    pendRender();
+  };
+  if (alvo === 'novo') adicionarTecnico(aplicar);
+  else if (alvo === tecnicoAtivo) aplicar();
+  else trocarTecnico(alvo, aplicar);
+}
+
+function pendRender(){
+  const gav = document.getElementById('gavetaPend');
+  if (!gav) return;
+  gav.hidden = !pendAberta;
+  pendDesenharNoMapa();
+  if (!pendAberta) return;
+  const abertas = pendAbertas();
+  const tinhaFoco = document.activeElement && document.activeElement.id === 'pendBusca';
+  // ⚠️ Cada grupo já vem com o técnico de mesmo número, e "Novo técnico" quando
+  // não há (v8.37.0). Antes todos vinham com o técnico aberto: com 2 grupos e 1
+  // técnico, os dois iam para a mesma pessoa se ninguém mexesse.
+  const opTec = sel => tecnicos.map((t, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${escaparHtml(t.nome)}</option>`).join('')
+                     + `<option value="novo" ${sel === 'novo' ? 'selected' : ''}>Novo técnico</option>`;
+  // grupos
+  let grupos = '';
+  for (let g = 0; g < pendN; g++){
+    const { livres, clientes } = pendMembros(g);
+    if (!livres.length && !clientes.length) continue;
+    const velha = Math.max(0, ...livres.map(pendDias));
+    const n = livres.length + clientes.length, km = pendKm([...livres, ...clientes]);
+    grupos += `<div class="gp-grupo" style="--g:${CORES_GRUPO_PEND[g % CORES_GRUPO_PEND.length]}">
+      <div class="gt"><span>Grupo ${g + 1}</span><small title="${km === null ? 'Defina a origem para estimar o km.' : 'Estimativa em linha reta, ida e volta. O km de verdade vem do traçado.'}">${n} ${n === 1 ? 'parada' : 'paradas'}${km === null ? '' : ` · ~${km} km`}</small></div>
+      <div class="gl">${livres.map(x => escaparHtml(x.nome)).join(' · ')}${clientes.length ? `<br><span class="inc">+ incluídas: ${clientes.map(c => escaparHtml(c.name)).join(' · ')}</span>` : ''}</div>
+      ${livres.length ? `<div class="gl">Mais antiga: <span class="idade mini${pendClasseIdade(velha)}" style="background:${pendCorIdade(velha)}">${velha}d</span> esperando</div>` : ''}
+      <div class="gp-linha"><select data-grupo-alvo="${g}" aria-label="Técnico que recebe o grupo ${g + 1}">${opTec(g < tecnicos.length ? g : 'novo')}</select>
+        <button class="gp-bt amber" type="button" data-pend-mandar="${g}">Mandar para a rota</button></div></div>`;
+  }
+  // na rota de cada técnico
+  const porTec = tecnicos.map((t, i) => ({ t, i, n: abertas.filter(x => pendDono(x) === i).length })).filter(o => o.n);
+  const naRota = porTec.map(o => `<div class="gp-rota"><span>${pendMarcaCor(o.t.cor, `<b>${escaparHtml(o.t.nome)}</b>`)} · ${o.n} ${o.n === 1 ? 'entrega' : 'entregas'}</span>
+      <button class="gp-bt teal" type="button" data-pend-baixa-tec="${o.i}" title="Marca como entregues todas as pendências que estão na viagem de ${escaparHtml(o.t.nome)}">Dar baixa ${o.n === 1 ? 'nela' : `nas ${o.n}`}</button></div>`).join('');
+  // todas, da mais antiga
+  const lista = abertas.slice().sort((a, b) => a.criada - b.criada).map(x => {
+    const d = pendDias(x), dono = pendDono(x), g = pendGrupo.get('p:' + x.id);
+    const marca = dono >= 0 ? pendMarcaCor(tecnicos[dono].cor, `→ ${escaparHtml(tecnicos[dono].nome)}`)
+                : (g !== undefined && pendN ? pendMarcaCor(CORES_GRUPO_PEND[g % CORES_GRUPO_PEND.length], `grupo ${g + 1}`) : '');
+    return `<div class="gp-item"><span class="idade${pendClasseIdade(d)}" style="background:${pendCorIdade(d)}" title="Esperando há ${d} ${d === 1 ? 'dia' : 'dias'}">${d}d</span>
+      <span class="nm">${escaparHtml(x.nome)} ${marca}<small>${escaparHtml(x.cliente)}${x.tipo ? ` · <span class="tipo">${escaparHtml(x.tipo)}</span>` : ''}</small></span>
+      <span class="gp-acoes"><button class="gp-acao ok" type="button" data-pend-ok="${x.id}" title="Entregue: dar baixa" aria-label="Dar baixa em ${escaparHtml(x.nome)}">${SVG_PEND_OK}</button>
+      <button class="gp-acao tirar" type="button" data-pend-x="${x.id}" title="Lançada por engano: tirar da lista" aria-label="Tirar ${escaparHtml(x.nome)} das pendências">${SVG_PEND_X}</button></span></div>`;
+  }).join('');
+  const temBase = clientPoints.length > 0;
+  const livres = pendLivres().length;
+  // Quantas rotas: as da sugestão na tela, ou a escolha feita antes de sugerir
+  const kAtual = Math.min(livres, pendN || pendKEscolhido || Math.max(2, tecnicos.length)) || 1;
+  const topo = pendDesfazer[pendDesfazer.length - 1];
+  gav.innerHTML = `
+    <div class="gp-tit"><span>Pendências <small>· ${abertas.length} em aberto${abertas.length - livres ? ` · ${abertas.length - livres} já numa rota` : ''}</small></span>
+      <button class="gp-fechar" type="button" data-pend-fechar title="Fechar" aria-label="Fechar as pendências">${SVG_PEND_X}</button></div>
+    ${pendAvisoTexto ? `<div class="gp-aviso${pendAvisoAlerta ? ' alerta' : ''}" role="status">${escaparHtml(pendAvisoTexto)}</div>` : ''}
+    ${topo ? `<div class="gp-aviso">${escaparHtml(topo.texto)} <button type="button" data-pend-desfazer title="Desfaz a última; dá para desfazer até ${PEND_MAX_DESFAZER} seguidas">Desfazer</button>${pendDesfazer.length > 1 ? `<small>(+${pendDesfazer.length - 1} antes)</small>` : ''}</div>` : ''}
+    <div class="gp-linha"><input type="search" id="pendBusca" placeholder="${temBase ? 'Lançar: buscar cliente…' : 'Carregue a base de clientes para lançar'}"
+        value="${escaparHtml(pendBusca)}" ${temBase ? '' : 'disabled'} autocomplete="off" aria-label="Buscar cliente para lançar uma pendência">
+      <select id="pendTipo" aria-label="Tipo de serviço da pendência" ${temBase ? '' : 'disabled'}><option value="">Tipo…</option>${tiposServico.map(t => `<option ${t === pendTipo ? 'selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select></div>
+    <div class="gp-resultados" id="pendResultados"></div>
+    ${livres ? `<label class="gp-dica" style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="pendEquilibrar" ${pendEquilibrar ? 'checked' : ''}>
+        Grupos equilibrados (no máximo ${Math.ceil(livres / kAtual) + 1} pendências por rota)</label>
+      <div class="gp-linha"><select id="pendK" aria-label="Quantas rotas">${[1, 2, 3, 4, 5, 6].filter(k => k <= livres).map(k => `<option ${k === kAtual ? 'selected' : ''}>${k}</option>`).join('')}</select>
+        <button class="gp-bt teal" type="button" data-pend-sugerir style="flex:1">Sugerir rotas por proximidade</button></div>` : ''}
+    ${grupos ? grupos + `<div class="gp-dica">Clique num quadradinho no mapa para trocá-lo de grupo, ou numa bolinha verde para incluir um cliente que não estava pendente.</div>` : ''}
+    ${naRota ? `<div class="gp-tit"><span>Na rota <small>· dê baixa quando o técnico voltar</small></span></div><div>${naRota}</div>` : ''}
+    <div class="gp-tit"><span>Todas, da mais antiga</span></div>
+    ${lista ? `<div class="gp-lista">${lista}</div>` : `<div class="gp-dica">Nenhuma entrega em aberto. Lance a primeira na busca acima.</div>`}`;
+  pendRenderResultados();
+  if (tinhaFoco){ const c = document.getElementById('pendBusca'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
+}
+// Resultados da busca de lançar: redesenhados à parte, para o campo não perder o foco
+function pendRenderResultados(){
+  const caixa = document.getElementById('pendResultados');
+  if (!caixa) return;
+  const q = semAcento(pendBusca.trim());
+  if (!q){ caixa.innerHTML = ''; return; }
+  const achados = clientPoints.filter(c => c.cliente !== CLIENTE_AVULSO &&
+                    (semAcento(c.name).includes(q) || semAcento(c.cliente || '').includes(q))).slice(0, 8);
+  caixa.innerHTML = achados.length
+    ? achados.map(c => `<div class="gp-res" role="button" tabindex="0" data-pend-lancar="${escaparHtml(c.id)}">
+        <span class="nm">${escaparHtml(c.name)}<small>${escaparHtml(c.cliente || '')}</small></span><span class="mais">+</span></div>`).join('')
+    : `<div class="gp-dica">Nenhum cliente com "${escaparHtml(pendBusca.trim())}".</div>`;
+}
+
+function pendDesenharNoMapa(){
+  if (!map) return;
+  if (pendCamada){ map.removeLayer(pendCamada); pendCamada = null; }
+  if (!pendAberta) return;
+  pendCamada = L.layerGroup();
+  // contornos dos grupos sugeridos
+  for (let g = 0; g < pendN; g++){
+    const { livres, clientes } = pendMembros(g);
+    const pts = [...livres, ...clientes].map(q => [q.lat, q.lng]);
+    if (!pts.length) continue;
+    const cor = CORES_GRUPO_PEND[g % CORES_GRUPO_PEND.length];
+    const h = pendCasco(pts);
+    pendCamada.addLayer(h.length >= 3
+      ? L.polygon(h, { color: cor, weight: 2, opacity: .8, fillOpacity: .08, dashArray: '5 5', interactive: false })
+      : L.circle(h[0], { radius: 900, color: cor, weight: 2, opacity: .8, fillOpacity: .08, dashArray: '5 5', interactive: false }));
+  }
+  // clientes incluídos: um anel na cor do grupo em volta da bolinha
+  pendGrupo.forEach((g, k) => {
+    if (!k.startsWith('c:')) return;
+    const c = clientPoints.find(cp => 'c:' + cp.id === k);
+    if (c) pendCamada.addLayer(L.circleMarker([c.lat, c.lng], { radius: 10, color: CORES_GRUPO_PEND[g % CORES_GRUPO_PEND.length], weight: 2, fill: false, interactive: false }));
+  });
+  // os quadradinhos: dias de espera, anel do grupo ou do técnico dono
+  pendAbertas().forEach(x => {
+    const d = pendDias(x), dono = pendDono(x), g = pendGrupo.get('p:' + x.id);
+    const anel = dono >= 0 ? tecnicos[dono].cor : (g !== undefined && pendN ? CORES_GRUPO_PEND[g % CORES_GRUPO_PEND.length] : '');
+    const icon = L.divIcon({ className: '', iconSize: [28, 20], iconAnchor: [14, 10],
+      html: `<div class="pin-pend${pendClasseIdade(d)}" style="background:${pendCorIdade(d)};${anel ? `box-shadow:0 0 0 2px ${anel};` : ''}">${d}d</div>` });
+    const m = L.marker([x.lat, x.lng], { icon, zIndexOffset: 800, keyboard: false })
+      .bindTooltip(`<b>${escaparHtml(x.nome)}</b><br>${escaparHtml(x.cliente)}${x.tipo ? ' · ' + escaparHtml(x.tipo) : ''}<br>Esperando há ${d} ${d === 1 ? 'dia' : 'dias'}${dono >= 0 ? `<br>Na rota de ${escaparHtml(tecnicos[dono].nome)}` : ''}`);
+    m.on('click', () => { if (dono < 0) pendCiclar('p:' + x.id); });
+    pendCamada.addLayer(m);
+  });
+  pendCamada.addTo(map);
+}
+function pendCasco(pts){
+  if (pts.length < 3) return pts;
+  pts = pts.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  const cr = (o, a, b) => (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]);
+  const lo = [], hi = [];
+  for (const q of pts){ while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of pts.slice().reverse()){ while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+  return lo.slice(0, -1).concat(hi.slice(0, -1));
+}
+
+if (!modoCampoAtivo){
+  const gav = document.getElementById('gavetaPend');
+  gav.addEventListener('click', ev => {
+    const t = ev.target.closest('button, [data-pend-lancar]');
+    if (!t) return;
+    if (t.hasAttribute('data-pend-fechar')) return abrirPendencias(false);
+    if (t.hasAttribute('data-pend-desfazer')) return pendDesfazerUltima();
+    if (t.hasAttribute('data-pend-sugerir')) return pendSugerir(+document.getElementById('pendK').value);
+    if (t.dataset.pendOk) return pendEntregue(t.dataset.pendOk);
+    if (t.dataset.pendX) return pendExcluir(t.dataset.pendX);
+    if (t.dataset.pendBaixaTec !== undefined) return pendBaixaDoTecnico(+t.dataset.pendBaixaTec);
+    if (t.dataset.pendMandar !== undefined){
+      const g = +t.dataset.pendMandar;
+      const v = gav.querySelector(`[data-grupo-alvo="${g}"]`).value;
+      return pendMandar(g, v === 'novo' ? 'novo' : +v);
+    }
+    if (t.dataset.pendLancar){
+      const c = clientPoints.find(cp => cp.id === t.dataset.pendLancar);
+      if (c) pendLancar(c);
+    }
+  });
+  gav.addEventListener('keydown', ev => {
+    const r = ev.target.closest('[data-pend-lancar]');
+    if (r && (ev.key === 'Enter' || ev.key === ' ')){ ev.preventDefault(); r.click(); }
+    if (ev.key === 'Escape') abrirPendencias(false);
+  });
+  gav.addEventListener('input', ev => {
+    if (ev.target.id === 'pendBusca'){ pendBusca = ev.target.value; pendRenderResultados(); }
+  });
+  gav.addEventListener('change', ev => {
+    if (ev.target.id === 'pendTipo') pendTipo = ev.target.value;
+    if (ev.target.id === 'pendEquilibrar'){ pendEquilibrar = ev.target.checked; if (pendN) pendSugerir(pendN); else pendRender(); }
+    // ⚠️ Trocar o número de rotas recalcula, como a caixinha ao lado já fazia
+    // (v8.37.0). Antes o texto e os grupos ficavam com o número antigo.
+    if (ev.target.id === 'pendK'){ pendKEscolhido = +ev.target.value; if (pendN) pendSugerir(pendKEscolhido); else pendRender(); }
+  });
+  /* Esc fecha a gaveta de qualquer lugar (v8.37.0), e não só com o foco dentro
+     dela — desde que não haja outra coisa para o Esc cancelar: menu Exibição,
+     paleta de cor, ou um arraste em curso (ponteiro apertado). */
+  let pendApertado = false, pendMenuAbertoNoEsc = false;
+  // ⚠️ O estado do menu Exibição é lido na fase de CAPTURA, antes de qualquer
+  // ouvinte fechá-lo: assim isto não depende de o ouvinte do menu ter sido
+  // registrado depois deste (achado pelo agente testador).
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape') return;
+    const menu = document.getElementById('exibicaoMenu');
+    pendMenuAbertoNoEsc = !!(menu && !menu.hidden);
+  }, true);
+  document.addEventListener('pointerdown', () => { pendApertado = true; }, true);
+  document.addEventListener('pointerup', () => { pendApertado = false; }, true);
+  document.addEventListener('pointercancel', () => { pendApertado = false; }, true);
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || !pendAberta || ev.defaultPrevented || pendApertado) return;
+    if (ev.target.closest && ev.target.closest('#gavetaPend')) return;     // o da gaveta já trata
+    if (pendMenuAbertoNoEsc || paletaAberta) return;
+    // Esc num campo de texto fora da gaveta (editar o nome do técnico, a busca
+    // do checklist) é daquele campo
+    if (ev.target.matches && ev.target.matches('input, textarea, select, [contenteditable="true"]')) return;
+    abrirPendencias(false);
+  });
+}
+
 /* ---------------- Configuração dos tipos de serviço (Fase 2) ---------------- */
 // Botão "tipos de serviço": abre/fecha o painel de configuração da lista
 document.getElementById('tiposBtn').onclick = () => {
@@ -4894,6 +5527,8 @@ function reordenarPorPrioridade(){
 function renderStopsList(){
   agendarSalvarDia();   // o planejamento do dia acompanha (v8.5.0)
   atualizarBotaoZerar();   // "Zerar roteiro" apagado sem paradas (v8.34.0)
+  atualizarBotaoInverter(); // "Inverter" só com 2+ paradas e sem ★ (v8.35.0)
+  pendAtualizar();          // quem está "na rota de" muda com a viagem (v8.36.0)
   // Avulsa removida da viagem sai do mapa e da base em memória (v7.2.0)
   if (typeof limparAvulsasSoltas === 'function' && limparAvulsasSoltas()) renderChecklist();
   // Quem entrou e quem saiu da viagem muda quais bolinhas ficam no mapa (v8.15.0).
@@ -6738,6 +7373,9 @@ function setOrigin(lat, lng, label, abrirPopup = true, enquadrar = false){
   const mudou = !originLatLng || originLatLng[0] !== lat || originLatLng[1] !== lng;
   const rotaCaiu = mudou && invalidarRota();
   originLatLng = [lat, lng];
+  // O km estimado dos grupos de pendências sai da origem: com a gaveta aberta,
+  // ela é redesenhada (achado pelo agente testador na v8.37.0).
+  if (mudou && pendAberta) pendRender();
   esconderOpcoesEndereco(); // origem definida: a lista de alternativas não faz mais sentido
   if (originMarker) map.removeLayer(originMarker);
   // escaparHtml: o Leaflet trata o texto do balão como HTML. O rótulo vem do
@@ -7061,6 +7699,7 @@ function esconderOpcoesEndereco(){
 document.getElementById('originInput').addEventListener('input', () => {
   if (!originLatLng) return;
   originLatLng = null;
+  if (pendAberta) pendRender();      // grupos de pendências ficam sem km
   esconderOpcoesEndereco();
   atualizarBotaoOrigemPadrao();
   agendarSalvarDia();
@@ -7577,6 +8216,45 @@ async function tracarNaOrdemAtual(mensagemOk){
   setStatus(mensagemOk, true);
   prepararEnvio(r.distance, r.duration, r.geometry);
 }
+
+/* ---------------- Inverter a ordem (v8.35.0) ----------------
+   Pedido do usuário: "a rota gerada me sugere A, B, C, D, E, porém caso queira
+   inverter e começar pela E, finalizando com A — às vezes o cliente E seja
+   melhor começar por ele". A ORIGEM continua no começo e o retorno no fim: só
+   as paradas viram de trás para frente.
+   ⚠️ SÓ SEM PRIORITÁRIAS, por escolha do usuário ("aplique por enquanto somente
+   em rotas que não estejam com prioritários"): com ★ o botão fica apagado e a
+   dica diz por quê. Inverter mandaria as ★ para o fim, o contrário do que elas
+   querem dizer.
+   ⚠️ Com rota traçada, já RETRAÇA na ordem nova ("Nesta ordem"): inverter e
+   ter de apertar outro botão seria dois passos para uma intenção só. Sem rota,
+   só reordena a lista.
+   ⚠️ Com "voltar à origem" ligado o km quase não muda (é o mesmo laço no outro
+   sentido; só as mãos únicas mudam algo). Sem o retorno muda, e muda também
+   onde o técnico termina o dia — e é para isso que serve.
+   ⚠️ Alternativa que já existia e que às vezes é melhor: marcar a parada de
+   partida com ★ e otimizar — o app sai por ela e otimiza o resto. */
+function atualizarBotaoInverter(){
+  const b = document.getElementById('inverterBtn');
+  if (!b) return;
+  const temPrio = stops.some(s => s.prioritaria);
+  b.disabled = stops.length < 2 || temPrio;
+  b.title = temPrio ? 'Inverter não vale com paradas prioritárias (★) na viagem.'
+          : stops.length < 2 ? 'Inverter a ordem: precisa de pelo menos duas paradas.'
+          : 'Inverter a ordem das paradas: a última vira a primeira. A origem continua no começo.';
+}
+document.getElementById('inverterBtn').onclick = async () => {
+  if (stops.length < 2 || stops.some(s => s.prioritaria)) return;
+  const tinhaRota = !!routeLine;
+  stops.reverse();
+  renderStopsList();
+  paradasMudaram();
+  if (!tinhaRota){ setStatus('Ordem invertida. Trace a rota quando quiser.', true); return; }
+  if (!(await ensureOrigin())) return;
+  setStatus('Calculando rota...', true);
+  try{ await tracarNaOrdemAtual('Ordem invertida e rota traçada.'); }
+  catch(e){ setStatus(e.message || 'Erro ao calcular rota.'); }
+};
 
 document.getElementById('routeBtn').onclick = async () => {
   if (!(await ensureOrigin())) return;

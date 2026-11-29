@@ -85,6 +85,9 @@ backups/*
 !backups/v8.33.2_2026-10-27_mapa-aba-km/
 !backups/v8.33.3_2026-10-27_faxina-antes-do-servidor/
 !backups/v8.34.0_2026-11-08_zerar-roteiro/
+!backups/v8.35.0_2026-11-23_inverter-ordem/
+!backups/v8.36.0_2026-11-23_pendencias/
+!backups/v8.37.0_2026-11-29_gaveta-usabilidade/
 
 # --- Bloco de notas de quem trabalha na pasta ---
 # Qualquer rascunho solto na raiz entra no próximo "git add -A" e vai parar num

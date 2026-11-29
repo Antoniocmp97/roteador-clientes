@@ -1,0 +1,9 @@
+v8.35.0 — 23/11/2026 — inverter a ordem
+
+O QUE MUDOU
+  Botão de ícone (duas setas) ao lado de "Nesta ordem": inverte a ordem das
+  paradas (a última vira a primeira; a origem continua no começo). Com rota
+  traçada, já traça de novo. Só funciona sem paradas prioritárias.
+
+POR QUÊ
+  Pedido do usuário: às vezes é melhor começar pelo último cliente sugerido.

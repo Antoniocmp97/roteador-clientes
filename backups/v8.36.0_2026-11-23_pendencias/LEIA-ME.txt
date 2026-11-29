@@ -1,0 +1,13 @@
+v8.36.0 — 23/11/2026 — Pendências
+
+O QUE MUDOU
+  Aba "Pendências" no cabeçalho, antes dos técnicos: abre uma gaveta à
+  esquerda do mapa com as entregas em aberto. Lança-se a pendência buscando o
+  cliente; o app sugere rotas agrupando por proximidade (com grupos
+  equilibrados), dá para trocar de grupo e incluir outros clientes clicando no
+  mapa, e "Mandar para a rota" põe o grupo na viagem de um técnico. Baixa à
+  mão (por pendência ou todas de um técnico), com Desfazer.
+  Correção: depois de restaurar o dia com a 2ª aba aberta, a 1ª não abria.
+
+POR QUÊ
+  Pedido do usuário: juntar entregas pendentes e planejar as rotas entre elas.

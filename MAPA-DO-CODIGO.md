@@ -73,6 +73,8 @@ aplicado **por último** ali dentro, porque ele manda no vidro e nas janelas.
 | janelas livres | `Janelas livres (v8.4.0)` | `aplicarModoJanelas`, `aplicarJanelas` |
 | ímã de alinhamento | dentro de `Janelas livres` | `aplicarIma(lig, salvar)` |
 | abas de técnico | `Um roteiro por técnico, em abas (v8.5.0)` | `renderAbas`, `trocarTecnico` |
+| pendências | `Pendências: entregas em aberto (v8.36.0)` (logo antes dos tipos de serviço) | `abaPendencias` (a aba, desenhada por `renderAbas`), `abrirPendencias`, `pendRender` + `pendRenderResultados` (a gaveta `#gavetaPend`), `pendDesenharNoMapa`, `pendLancar`, `pendSugerir` (k-médias, `pendEquilibrar`), `pendCiclar`/`pendCliqueNoCliente`, `pendMandar` (via `trocarTecnico(i, depois)`/`adicionarTecnico(depois)`), `pendEntregue`/`pendExcluir`/`pendBaixaDoTecnico`/`pendDesfazerUltima` (pilha `pendDesfazer` com o inverso de cada ação, v8.37.0; `pendReabrir`), `pendClasseIdade`/`pendMarcaCor` (contraste no tema claro, v8.37.0), `pendDono` ("na rota de", calculado), `pendAtualizar` (chamada em `renderStopsList`) |
+| inverter a ordem | `Inverter a ordem (v8.35.0)` (logo antes do botão "Nesta ordem") | `atualizarBotaoInverter` (apagado com ★ ou menos de 2 paradas; chamada em `renderStopsList`), clique em `#inverterBtn` → `tracarNaOrdemAtual` |
 | zerar o roteiro | `Zerar o roteiro (v8.34.0)` (logo antes dos tipos de serviço) | `zerarRoteiro`, `desarmarZerar`, `atualizarBotaoZerar` (apagado sem paradas; chamada em `renderStopsList`), `zerarArmado`/`zerarDono` (dois toques, presos ao técnico) |
 | cor de cada técnico | `A cor de cada técnico (v8.33.0)` (logo depois de `renderAbas`) | `PALETA_TECNICO`/`NOMES_COR`, `abrirPaletaCor`, `fecharPaletaCor`, `trocarCorDoTecnico` |
 | efeito ao trocar de aba | `A passagem ao trocar de técnico (v8.14.0)` | `passagemLigada`, `animarTrocaDeAba`, `escalonarCascata` |
@@ -166,6 +168,7 @@ diaRotaEscolhido 'hoje' | 'proximo' — o dia da rota, o MESMO para todas as aba
 | `hg_alturas_modulos` | alturas do checklist e das paradas no painel |
 | `hg_arranjo_modulos` | o arranjo guardado pela linha "Guardar esta organização" do menu Exibição (era o disquete até a v8.24.2) |
 | `hg_dia_planejado` | o planejamento do dia (oferecido ao abrir) |
+| `hg_pendencias` | as pendências, `{v:1, itens:[…]}`; entregues ficam 90 dias (v8.36.0) |
 | `hg_trechos` | o "um trecho por vez" ligado (`1`); ausente = desligado, a rota aparece inteira (v8.31.0) |
 | `hg_municipios` | o município de cada coordenada já consultada (`"lat,lng"` com 4 casas → nome), para os avisos de feriado (v8.27.0) |
 | `hg_link_compativel` | formato do link (legível x comprimido) |

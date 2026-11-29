@@ -1,0 +1,9 @@
+v8.37.0 — 29/11/2026 — gaveta de Pendências corrigida pela revisão de usabilidade
+
+O que mudou: desfazer em pilha (guarda o inverso de cada ação), técnico padrão
+por grupo, foco ao abrir e depois de cada ação, Esc fecha de qualquer lugar,
+✓/✕ com 32px, km só com origem (e acompanha a troca de origem), plural,
+número de rotas recalcula, contraste no tema claro, sem sombra no modo leve.
+
+Por quê: primeira rodada dos agentes do projeto (usabilidade achou, testador
+conferiu). Detalhes no LOG-ALTERACOES.txt e no CLAUDE.md (item Pendências).

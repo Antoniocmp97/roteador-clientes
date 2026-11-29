@@ -8327,3 +8327,101 @@ TESTADO (dois técnicos, rotas traçadas, link gerado)
   cabeçalho 65px; Exibição aberto com fundo transparente. 375px — botão na
   mesma linha da marca, sem rolagem lateral; zerar funciona. Sem erro de
   console.
+
+--------------------------------------------------------
+[23/11/2026] v8.35.0 — inverter a ordem; pendências em estudo
+--------------------------------------------------------
+- Pedido do usuário: inverter a rota A..E para E..A ("às vezes o cliente E seja
+  melhor começar por ele"). Botão de ícone (⇅) na linha dos botões de traçar.
+  A origem fica no começo e o retorno no fim; com rota traçada já retraça na
+  ordem nova. Só sem prioritárias (decisão dele) e com 2+ paradas.
+- "Nesta ordem" quebrava em duas linhas com o terceiro botão: white-space:nowrap
+  e padding lateral de 10px nos botões da linha.
+- Pendências (mapeamento programado): decisões dele — lista local primeiro, no
+  formato do servidor; sugestão por proximidade com inclusão de outras paradas;
+  comparação visual antes. Página COMPARACAO-PENDENCIAS.html (fora do repo) com
+  as propostas A/B/C. Esperando a escolha.
+- 8.34.0 -> 8.35.0.
+
+TESTADO
+  Inverter: apagado com 0 e 1 parada; sem rota, A..E -> E..A e recado; com rota
+  otimizada (13,5 km), inverteu e retraçou (14,2 km, retorno ligado); ★ pelo
+  botão da lista apaga, tirar a ★ acende. Modo leve: zero animações. Botões da
+  linha 150/102/40 x 39px no painel padrão, 130/102/40 a 320px. Sem erro de
+  console.
+
+--------------------------------------------------------
+[23/11/2026] v8.36.0 — Pendências (entregas em aberto)
+--------------------------------------------------------
+- Pedido do usuário: "mapeamento programado" de entregas pendentes, com rota
+  entre elas e desmembramento. Forma escolhida: proposta D da
+  COMPARACAO-PENDENCIAS.html ("mescle a opção B com C"; "pode construir a D").
+- Aba "Pendências" (tracejada, primeira da fila do cabeçalho, com o número de
+  abertas) abre uma gaveta à esquerda do mapa: lançar (busca de cliente +
+  tipo), sugerir rotas por proximidade (k-médias, grupos equilibrados por
+  padrão), trocar de grupo e incluir clientes clicando no mapa, mandar o grupo
+  para a viagem de um técnico (ou novo), "na rota" por técnico com "Dar baixa",
+  ✓ e ✕ por pendência, "Desfazer". Quadradinhos com os dias de espera no mapa,
+  só com a gaveta aberta.
+- Guardado em hg_pendencias (formato do servidor); entregues ficam 90 dias.
+  "Na rota de" é calculado pela coordenada nas viagens.
+- trocarTecnico(i, depois) e adicionarTecnico(depois): retorno quando a troca
+  termina. O renomear por duplo clique passou a achar a aba por role="tab".
+- Removida a segunda chaveCoord (4 casas, seção de feriados): era código morto,
+  a de 5 casas sempre venceu.
+- BUG (desde a v8.14.0), achado no teste: restaurar o dia com a 2ª aba aberta
+  deixava abaPedida em 0 e o clique na 1ª aba não fazia nada. restaurarDia()
+  agora acerta abaPedida.
+- Achado no teste e corrigido antes de publicar: a pendência repetida era
+  recusada, mas a gaveta não redesenhava o aviso.
+- 8.35.0 -> 8.36.0.
+
+TESTADO (1500x900, BASE-TESTE fictícia, 2 técnicos)
+  Aba com contador; gaveta abre, zoom anda para 364px. Lançar pela busca
+  ("acude" acha AÇUDE); repetida recusada com aviso. Sugerir 2 e 3 grupos;
+  mandar grupo 1 para o técnico aberto (6 paradas) e grupo 2 para um técnico
+  novo (aba criada, 4 paradas); "na rota" por técnico. Baixa numa + Desfazer;
+  ✕ + Desfazer; Dar baixa nas 10 + Desfazer (gravado em hg_pendencias). Tirar
+  uma parada da viagem devolve a pendência às livres. Clique num cliente da
+  base com grupos o inclui ("+ incluídas") sem abrir o balão. Renomear por
+  duplo clique continua. Persistência: recarregar mantém as 10; restaurar o
+  dia reconstrói "na rota" (4). Modo leve: zero animações, mandar funciona.
+  375x812: gaveta vira faixa inferior (361x568), sem rolagem lateral. Sem erro
+  de console.
+
+--------------------------------------------------------
+[29/11/2026] Agentes do projeto, requisitos das regiões prontas e v8.37.0
+--------------------------------------------------------
+- Criados .claude/agents/testador.md e .claude/agents/usabilidade.md (pedido
+  do usuário). Os dois só leem e reportam (sem Edit/Write), usam a base
+  fictícia e nunca dados-reais/.
+- Criado REQUISITOS-REGIOES.md: "regiões prontas" (mapeamento automático por
+  município depois de X entregas ou N dias úteis). Decisões D1–D13 do usuário.
+  Nada implementado.
+- Primeira rodada do agente usabilidade na gaveta de Pendências: 13 achados.
+- v8.37.0 — correções da gaveta que não pediam escolha visual:
+  desfazer em pilha (até 20, guarda o inverso de cada ação; antes a foto única
+  era apagada pela ação seguinte e ✕ + baixa fazia a pendência sumir); recusa
+  de repetida em âmbar com foco na busca; sem origem o grupo não mostra km
+  (era "~0 km"); plural "1 parada"; trocar o número de rotas recalcula; cada
+  grupo vem com o técnico de mesmo número ou "Novo técnico"; abrir a gaveta
+  põe o foco na busca; Esc fecha de qualquer lugar (menos com menu Exibição,
+  paleta, campo de texto ou arraste); ✓/✕/fechar com 32px e 8px de vão (40 no
+  toque); "Na rota · dê baixa quando o técnico voltar"; tema claro: chip 6+
+  com texto branco (3,1 -> 5,6:1) e nome do técnico em --text com bolinha
+  (2,0 -> 16,2:1); sem sombra no modo leve.
+- Achados pelo agente testador e corrigidos na mesma versão: trocar a origem
+  não atualizava o km dos grupos; o foco caía no corpo da página depois de
+  ✓/✕/Desfazer (agora vai para o Desfazer); o Esc dependia da ordem em que os
+  ouvintes foram registrados (o estado do menu passou a ser lido na captura).
+- Ficaram para a COMPARACAO-REGIOES.html (fora do repo): "Desfazer" em rodapé
+  fixo, cores dos grupos, "Dividir em [N] rotas", legenda das idades, e o lugar
+  das regiões prontas e a configuração do "vai junto".
+- 8.36.0 -> 8.37.0.
+
+TESTADO (agente testador, 1920/1366/375, modo leve ligado e desligado, dois
+temas): 24 casos passaram, 1 falhou (origem -> km, corrigido e retestado),
+1 não testável aqui (Esc durante arraste de MÓDULO: conferir na máquina).
+Tela do campo por link: 0 erros. Reteste das três correções finais: km
+acompanha a origem, foco no Desfazer e depois na busca, Esc com menu aberto
+fecha só o menu. Sem erro de console.

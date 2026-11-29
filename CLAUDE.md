@@ -3,7 +3,7 @@
 > Documento de contexto do projeto. Mantido atualizado a cada passo para permitir
 > migração do chat para o Claude Code sem perda de contexto.
 >
-> **Última atualização:** 08/11/2026 — v8.34.0 (botão "Zerar roteiro" ao lado do selo de versão; "Exibição" aberto sem fundo cinza)
+> **Última atualização:** 29/11/2026 — v8.37.0 (gaveta de Pendências corrigida a partir da primeira revisão do agente de usabilidade)
 
 ---
 
@@ -861,7 +861,12 @@ sem dependências instaladas. Abre direto no navegador.
   reordenar ou renomear uma camada para todos mudarem e o planejamento voltar
   vazio (pego no teste). É a mesma regra da retomada por link desde a v6.8.0, e
   a avulsa é recriada das coordenadas como lá. ⚠️ A faixa só aparece com **base
-  carregada**: sem ela as paradas não têm como ser reencontradas
+  carregada**: sem ela as paradas não têm como ser reencontradas.
+  ⚠️ **Corrigido na v8.36.0** (achado no teste das pendências, existia desde a
+  v8.14.0): restaurar um dia que estava com a **2ª aba aberta** deixava
+  `abaPedida` em 0, e o clique na **1ª aba não fazia nada** — a guarda "já estou
+  nela" de `trocarTecnico()` achava que já estava. `restaurarDia()` agora
+  acerta `abaPedida` junto com `tecnicoAtivo`
 - **O mapa acompanha o tema**: no escuro usa o Esri Dark Gray com um tratamento
   de cor que reproduz a referência do usuário (ver seção 5); no claro **troca de
   ladrilhos** para o Esri Light Gray, que é onde ruas e rótulos foram desenhados
@@ -1112,6 +1117,95 @@ sem dependências instaladas. Abre direto no navegador.
   ⚠️ O **Enter no campo de origem** continua disparando este, e não o principal:
   quem digita um endereço e aperta Enter não espera que a ordem das paradas mude
   sozinha
+- **Pendências: entregas em aberto** (v8.36.0, pedido do usuário: *"criar
+  espécie de mapeamento programado, colocar diversas entregas pendentes e rota
+  entre as entregas, com possibilidade de desmembramento"* — a empresa recebe
+  pedido de toner o tempo todo e às vezes segura entregas para juntar).
+  **Forma: a proposta D** da `COMPARACAO-PENDENCIAS.html`, que ele pediu como
+  *"mescle a opção B com C"*: uma **aba "Pendências"** tracejada em âmbar, a
+  **primeira da fila do cabeçalho** (antes dos técnicos, com o número de
+  abertas), que **abre uma gaveta à esquerda do mapa**; o painel da direita
+  continua com a viagem do técnico aberto. Na gaveta:
+  · **Lançar**: busca de cliente (ignora acento, como o checklist) + tipo de
+    serviço; repetida é recusada com aviso.
+  · **Sugerir rotas por proximidade**: k-médias sobre as pendências **livres**,
+    rodado com cada uma como semente, fica a divisão mais compacta. **"Grupos
+    equilibrados"** ligado por padrão — teto de ⌈n/k⌉+1 por grupo (a comparação
+    mostrou que a distância pura juntava 9 contra 2). O número de grupos começa
+    no número de técnicos.
+  · **Trocar e incluir**: clicar no quadradinho de uma pendência a cicla entre
+    os grupos; clicar na **bolinha de um cliente sem pendência** o inclui num
+    grupo (o balão dele não abre nesse modo). Contornos tracejados no mapa.
+  · **"Mandar para a rota"**: o grupo entra na viagem do técnico escolhido (ou
+    de um **novo técnico**), troca para a aba dele e diz "agora é só traçar".
+  · **Na rota**: por técnico, com **"Dar baixa nas N"**. Cada pendência tem
+    **✓ (entregue)** e **✕ (lançada por engano)**, e toda baixa/exclusão tem
+    **"Desfazer"**.
+  · **O quadradinho no mapa** mostra os **dias de espera**, em três cores
+    (0–2 neutro, 3–5 âmbar, 6+ vermelho), com anel do grupo ou do técnico dono.
+    Só aparece com a gaveta aberta — fechada, o mapa é o de sempre.
+  ⚠️ **v8.37.0 — correções da primeira revisão do agente `usabilidade`**
+  (29/11/2026). **Desfazer virou pilha** (`pendDesfazer`, até 20, só na sessão)
+  que guarda o **inverso** de cada ação, e não uma foto: a foto única era
+  apagada pela ação seguinte ou por qualquer aviso, e ✕ seguido de baixa fazia a
+  pendência sumir de vez. ⚠️ Inverso e não foto porque, com pilha, uma foto
+  antiga restaurada depois de um lançamento apagaria o lançamento. Mais: recusa
+  de repetida em âmbar e com o foco de volta na busca; **sem origem o grupo não
+  mostra km** (antes "~0 km"); plural "1 parada"; trocar o número de rotas
+  recalcula (antes só a caixinha recalculava); **cada grupo vem com o técnico
+  de mesmo número**, ou "Novo técnico"; abrir a gaveta põe o foco na busca;
+  **Esc fecha de qualquer lugar** (menos com o menu Exibição, a paleta de cor
+  ou um arraste em curso); ✓ e ✕ com 32px e 8px de vão (40px no toque);
+  "Na rota · dê baixa quando o técnico voltar"; no tema claro o chip 6+ ganha
+  texto branco (3,1 → 5,6:1) e o nome do técnico/grupo vai em `--text` com uma
+  bolinha da cor (era a cor direto sobre o branco, 2:1); a gaveta perde a
+  sombra no modo leve. ⚠️ **Ficaram para a `COMPARACAO-REGIOES.html`** (escolha
+  visual dele): o "Desfazer" num rodapé fixo, as cores dos grupos (a 1ª ainda é
+  o âmbar do Técnico 1), a frase "Dividir em [N] rotas" e a legenda das idades.
+  ⚠️ O quadradinho ainda conta **dias corridos**; dias úteis (D11 do
+  `REQUISITOS-REGIOES.md`) entra com as regiões prontas.
+  ⚠️ **Fica neste computador** (decisão dele), em `hg_pendencias`, já no formato
+  que o servidor vai receber: `{v:1, itens:[{id, lat, lng, nome, cliente, pid,
+  tipo, criada, entregue}]}`, horas em epoch ms. **A entregue não é apagada**:
+  fica 90 dias como histórico (quanto tempo uma entrega espera é métrica) e
+  depois sai.
+  ⚠️ **"Na rota de" é CALCULADO, não guardado** (`pendDono`): a pendência está
+  na rota de quem tem uma parada na mesma coordenada. Tirar a parada da viagem
+  a devolve à lista sozinha, renomear o técnico não quebra nada, e restaurar o
+  dia reconstrói tudo (testado).
+  ⚠️ **A baixa é à mão** enquanto não há servidor; com ele, virá do "Marcar como
+  concluída" do campo.
+  ⚠️ **Mandar espera a troca de aba**: `trocarTecnico(i, depois)` e
+  `adicionarTecnico(depois)` ganharam um retorno, chamado quando a passagem de
+  100ms termina. ⚠️ `adicionarTecnico` é o `onclick` do "+", que passa o
+  **evento**: por isso o `typeof depois === 'function'`. ⚠️ A **avulsa** (pendência
+  cuja base sumiu) é criada **depois** da troca — criada antes, a limpeza de
+  avulsas soltas da troca a apagaria.
+  ⚠️ **A aba de pendências vem antes das dos técnicos**, então o renomear por
+  duplo clique deixou de achar a aba por `children[i]` e passou a achar por
+  `.aba[role="tab"]`.
+  ⚠️ **O zoom do Leaflet anda junto** (`body.pend-aberta`): ele mora no canto que
+  a gaveta cobre. Em tela estreita a gaveta vira **faixa inferior** (70% da
+  altura). Sem borrão e sem animação: igual no modo leve (medido: zero animações)
+- **Inverter a ordem** (v8.35.0, pedido do usuário: "a rota gerada me sugere A,
+  B, C, D, E, porém caso queira inverter e começar pela E, finalizando com A").
+  Ícone de duas setas (⇅), 40px, **na linha dos botões de traçar** — é uma ação
+  sobre a ordem da rota, como os outros dois. A **origem continua no começo** e o
+  retorno no fim; só as paradas viram. **Com rota traçada, já retraça** na ordem
+  nova ("Nesta ordem"); sem rota, só reordena a lista.
+  ⚠️ **Só sem prioritárias**, por escolha do usuário ("aplique por enquanto
+  somente em rotas que não estejam com prioritários"): com ★ o botão fica
+  apagado e a dica diz por quê. Também apagado com menos de duas paradas
+  (`atualizarBotaoInverter()`, chamada em `renderStopsList()`).
+  ⚠️ Com "voltar à origem" ligado o km **quase** não muda — é o mesmo laço no
+  outro sentido, e só as mãos únicas mexem (medido na base de exemplo: 13,5 →
+  14,2 km). Sem o retorno muda, e muda onde o técnico termina o dia.
+  ⚠️ **Lembrado ao usuário**: marcar a parada de partida com ★ e otimizar já
+  existia, e às vezes dá rota melhor que o inverso puro.
+  ⚠️ **"Nesta ordem" quebrava em duas linhas** com o botão novo na linha (89px;
+  os três iam a 54px de altura). Os botões da linha ganharam `white-space:nowrap`
+  e padding lateral de 10px: medido 150/102/40 × 39px no painel padrão e
+  130/102/40 no mínimo de 320px
 - **O módulo Rota rola como os outros** (v8.12.0, pedido do usuário: "a questão
   do scroll no módulo Rota está me incomodando, aquele background não me agrada,
   precisa ficar fluido igual os outros"). ⚠️ **Isto desfez a v6.5.0**, que o
@@ -2142,7 +2236,7 @@ repositório é público (ver `.gitignore`).
   o vidro ligado
   ou desligado, as janelas livres ligadas ou desligadas, o ímã de alinhamento
   delas, **a faixa de mapa da tela do campo** (v8.16.0, no aparelho de quem
-  abriu o link), **o modo leve** (v8.7.0), **o município de cada coordenada já consultada** (v8.27.0), **o "um trecho por vez"** (v8.31.0), **o planejamento do dia** (v8.5.0, restaurado
+  abriu o link), **o modo leve** (v8.7.0), **o município de cada coordenada já consultada** (v8.27.0), **o "um trecho por vez"** (v8.31.0), **as pendências** (v8.36.0, com 90 dias de histórico das entregues), **o planejamento do dia** (v8.5.0, restaurado
   só se a pessoa aceitar), a largura do painel e das colunas, o arranjo dos módulos (só quando salvo pelo
   botão), o tema (claro/escuro) e o progresso do modo campo. **Não** ficam salvos:
   a seleção de paradas do dia, a ordem da viagem, a origem e a rota traçada —
@@ -2195,6 +2289,58 @@ Ainda em aberto:
   `PLANO-SERVIDOR.md`. ⚠️ **Node.js não está instalado** nesta máquina — a
   ferramenta `wrangler` precisa dele. Marco criado: tag `v8.33.3` (na
   publicação) e `backups/MARCO_v8.33.3_2026-10-27_antes-do-servidor/`.
+- ⚠️ **23/11/2026 — PENDÊNCIAS (mapeamento programado), EM ESTUDO.** Pedido do
+  usuário: *"criar espécie de mapeamento programado, colocar diversas entregas
+  pendentes e rota entre as entregas, com possibilidade de desmembramento"* — a
+  empresa recebe pedidos de toner o tempo todo e às vezes segura entregas para
+  juntar e planejar melhor. Decisões dele: (1) a lista fica **neste computador
+  primeiro**, já no formato do servidor, para subir inteira quando ele chegar;
+  (2) desmembrar por **sugestão por proximidade**, podendo **incluir outras
+  paradas** da base; (3) ver **comparação visual antes**. Montada a
+  `COMPARACAO-PENDENCIAS.html` (fora do repositório): três lugares para a lista
+  (A módulo no painel · B aba "Pendências" no cabeçalho · C gaveta sobre o mapa),
+  mapa real com 14 entregas fictícias, marcador com os **dias de espera** em três
+  cores (0–2 · 3–5 · 6+), sugestão por k-médias com **opção de grupos
+  equilibrados** (teto de ⌈n/k⌉+1 por grupo) e troca de grupo clicando no mapa.
+  ⚠️ O que a página já mostrou: **proximidade pura desequilibra** — com 3 rotas
+  juntou Criciúma e Içara em 9 paradas contra 2 em Forquilhinha; equilibrado deu
+  5/6/3. O usuário pediu **"mescle a opção B com C"**: virou a proposta **D** na
+  mesma página — a entrada é a **aba tracejada "Pendências" no cabeçalho**, ao
+  lado dos técnicos, e ela **abre e fecha a gaveta à esquerda do mapa**; o painel
+  da direita segue com a viagem do técnico aberto. ✅ **Construída na v8.36.0**
+  ("pode construir a D"), com a baixa à mão que eu propus (✓ por pendência e
+  "Dar baixa" por técnico, com Desfazer) — ver o item "Pendências" na seção 2.
+  ⚠️ **Próximo passo natural, com o servidor**: a baixa automática pelo campo, e
+  a lista compartilhada entre máquinas.
+- ⚠️ **29/11/2026 — REGIÕES PRONTAS (mapeamento automático), REQUISITOS
+  LEVANTADOS.** Pedido: *"mapeamento automático por região, após quantidade X de
+  entregas"*. Decisões dele: região = **município**; o app **avisa e sugere** a
+  rota montada (nada entra na viagem sem clique); dispara por **X pendências OU
+  N dias de espera**; **só no app** por enquanto. Na segunda rodada: X = N = 5,
+  espera em **dias úteis**, Criciúma entra como região normal, **sem teto fixo**
+  por rota (o dia mistura entregas e atendimentos: de 5 a 15 paradas), entrega e
+  manutenção contam, e cidade pequena pode ser configurada para **ir junto** com
+  outra. Tudo em
+  **`REQUISITOS-REGIOES.md`** (versionado) — ler antes de implementar. Esperam:
+  ✅ **Escolhas de 29/11** (D14–D19): gaveta **C2** (lista por cidade, prontas
+  primeiro, "Desfazer" em rodapé fixo), grupos com **contorno tracejado** sem
+  âmbar, "Dividir em [N] rotas", legenda das idades e configuração do "vai
+  junto" aprovadas. ⚠️ **IMPLEMENTAR FORA DO SITE ORIGINAL** — pedido dele:
+  "não implemente nada lá ainda". O `index.html` publicado não recebe as
+  regiões até ele liberar. Escolhidas na `COMPARACAO-REGIOES.html` (montada em 29/11, fora do
+  repositório: a gaveta inteira hoje × rodapé fixo × regiões em cartões × lista
+  por cidade, em 1080 e 768; cores dos grupos no mapa; "Dividir em [N] rotas";
+  legenda das idades; configuração do "vai junto") — as regras estão todas
+  respondidas. ⚠️ Uma
+  delas muda a v8.36.0: o quadradinho da pendência passa a contar **dias
+  úteis** (D11). A configuração de "vai junto" **nasce vazia** (exemplo dele:
+  Turvo vai junto com Araranguá; o resto ele configura).
+- **Agentes do projeto (29/11/2026)**, em `.claude/agents/`: **`testador`**
+  (exercita o app no navegador embutido, nos dois estados do modo leve, e
+  devolve passou/falhou com número medido) e **`usabilidade`** (revisa como quem
+  nunca viu o app e como o técnico no celular, com achados medidos e a lista do
+  que não repropor). Os dois **só leem e reportam** — não têm Edit/Write. Usar
+  com base fictícia (`notas/BASE-TESTE.umap`), nunca `dados-reais/`.
 - **MÉTRICAS E RELATÓRIOS — a próxima fase, planejada em 28/09/2026.** O plano
   inteiro está em **`PLANO-METRICAS.md`** (versionado): as três fases, o que já
   foi medido, a escolha do backend (**Cloudflare Workers + D1**) e as decisões
@@ -2663,6 +2809,9 @@ de arquitetura, para retomar quando fizer sentido):
 | 135 | **v8.33.2** — Correção: o botão "Mapa" voltava a mostrar os clientes com o trecho aceso; respiro do nome na aba do técnico; "Km aproximada" sem fundo próprio |
 | 136 | **v8.33.3** — Faxina antes do servidor: pasta organizada (MISCELANEA, dados-reais), comentários que descreviam o app antigo corrigidos, `.gitignore` do servidor e marco |
 | 137 | **v8.34.0** — Botão "Zerar roteiro" (ícone) ao lado do selo de versão: tira as paradas do técnico aberto, com confirmação em dois toques; "Exibição" aberto sem fundo cinza |
+| 138 | **v8.35.0** — Botão "Inverter" a ordem das paradas (só sem prioritárias), que já retraça a rota |
+| 139 | **v8.36.0** — Pendências: aba no cabeçalho abre uma gaveta com as entregas em aberto, sugestão de rotas por proximidade e envio para a viagem de um técnico; correção: depois de restaurar o dia com a 2ª aba aberta, a 1ª não abria |
+| 140 | **v8.37.0** — Gaveta de Pendências corrigida pela revisão do agente de usabilidade: desfazer em pilha, técnico padrão por grupo, foco e Esc, botões maiores, contraste no tema claro |
 
 ---
 
@@ -2680,6 +2829,7 @@ PROJETO APP LOGISTICA/        ← raiz do repositório Git
 ├── LOG-ALTERACOES.txt        ← log de todas as alterações
 ├── PLANO-METRICAS.md         ← a fase de métricas (por quê e em que ordem)
 ├── PLANO-SERVIDOR.md         ← o servidor Cloudflare, passo a passo e riscos
+├── REQUISITOS-REGIOES.md     ← requisitos das "regiões prontas" (29/11/2026, não implementado)
 ├── FERIADOS-2026.md          ← levantamento das datas, com fonte (v8.27.0)
 ├── Feriados_Municipais_Ano_2026.pdf  ← a lista do TRE-SC (fonte)
 ├── README.md
@@ -2688,6 +2838,7 @@ PROJETO APP LOGISTICA/        ← raiz do repositório Git
 │   ├── exemplo.umap          ← 4 clientes fictícios, só para demonstrar o formato
 │   └── icones/               ← Waze e Google Maps (tela do campo)
 ├── .claude/launch.json       ← config do servidor local de testes
+├── .claude/agents/           ← subagentes do projeto (29/11/2026): `testador` e `usabilidade`
 │
 │   — o que fica SÓ NA MÁQUINA (todos no .gitignore) —
 ├── backups/                  ← pontos de restauração (sobem só os liberados)
@@ -2742,7 +2893,7 @@ bug que atrapalhava o uso.
 ### Versão atual
 
 ```
-8.34.0
+8.37.0
 ```
 
 ### Onde o número aparece
@@ -2931,3 +3082,6 @@ versão continua sendo a cada número fechado.
 | 8.33.2 | 27/10/2026 | Botão "Mapa" com o trecho aceso, respiro da aba e "Km aproximada" sem fundo |
 | 8.33.3 | 27/10/2026 | Faxina antes do servidor (pasta, comentários, `.gitignore`); marco `MARCO_v8.33.3` |
 | 8.34.0 | 08/11/2026 | Botão "Zerar roteiro" ao lado do selo de versão; "Exibição" aberto sem fundo cinza |
+| 8.35.0 | 23/11/2026 | Botão "Inverter" a ordem das paradas |
+| 8.36.0 | 23/11/2026 | Pendências (entregas em aberto, agrupadas e mandadas para a rota); correção do clique na 1ª aba depois de restaurar o dia |
+| 8.37.0 | 29/11/2026 | Gaveta de Pendências: 13 correções da revisão de usabilidade (desfazer em pilha, foco, Esc, alvos, contraste) |
