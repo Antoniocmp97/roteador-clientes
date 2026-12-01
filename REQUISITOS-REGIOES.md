@@ -1,7 +1,7 @@
 # Requisitos — Regiões prontas (mapeamento automático por município)
 
 > Escrito em 29/11/2026, a partir da conversa do mesmo dia.
-> **Status: requisitos levantados, NADA implementado.** As quatro decisões de
+> **Status: implementado na página BETA (`beta/index.html`), fora do site.** As quatro decisões de
 > base (29/11) e as seis respostas da primeira rodada de perguntas (29/11) já
 > estão na seção 3. Sobram as perguntas novas da seção 12, e a interface espera
 > uma comparação visual (seção 14).
@@ -324,4 +324,5 @@ no mesmo dia (D11–D13). **Nenhuma pergunta de regra em aberto.**
 3. ✅ Montada a **`COMPARACAO-REGIOES.html`** (fora do repositório) com duas ou três
    formas de mostrar as regiões prontas na gaveta e na aba, e a configuração de
    "vai junto" — o usuário assimila melhor por imagem.
-4. Implementar **fora do site original** (D19); rodar o **`testador`** nos dois estados do modo leve.
+4. ✅ Implementado **fora do site original** (D19) em `beta/index.html` (`8.38.0-beta.1`, 29/11); testador: 31 ok, 11 falhas corrigidas e retestadas.
+5. O usuário testa a beta. Quando liberar, levar para o `index.html` tirando o desvio `hgbeta_`, o selo e o `noindex`.

@@ -2327,7 +2327,18 @@ Ainda em aberto:
   âmbar, "Dividir em [N] rotas", legenda das idades e configuração do "vai
   junto" aprovadas. ⚠️ **IMPLEMENTAR FORA DO SITE ORIGINAL** — pedido dele:
   "não implemente nada lá ainda". O `index.html` publicado não recebe as
-  regiões até ele liberar. Escolhidas na `COMPARACAO-REGIOES.html` (montada em 29/11, fora do
+  regiões até ele liberar. ✅ **Construída em `beta/index.html`** (29/11,
+  `8.38.0-beta.2`, publicada em 30/11), escolha dele entre beta publicada, ramo e arquivo local:
+  uma cópia do app servida em `…/roteador-clientes/beta/`, com selo **BETA**
+  vermelho, `noindex`, e **memória separada** — um script no início do `<head>`
+  desvia toda chave `hg_*` para `hgbeta_*`. ⚠️ Isso não é zelo: o localStorage é
+  do ENDEREÇO (`antoniocmp97.github.io`), não da pasta, e sem o desvio a beta
+  gravaria nas pendências e no planejamento do site de verdade. ⚠️ Link de
+  roteiro gerado na beta abre a beta. ⚠️ Na hora de levar para o site, o
+  caminho é o diff `index.html` × `beta/index.html` **tirando** o desvio, o selo,
+  o `noindex` e o título "BETA". Configuração em `hg_regioes` (`{v:1, x, n,
+  cidades:{nome:{x?,n?,junto?}}, adiadas:{nome:{ate,n}}}`); a pendência ganha o
+  campo opcional `mun`. Escolhidas na `COMPARACAO-REGIOES.html` (montada em 29/11, fora do
   repositório: a gaveta inteira hoje × rodapé fixo × regiões em cartões × lista
   por cidade, em 1080 e 768; cores dos grupos no mapa; "Dividir em [N] rotas";
   legenda das idades; configuração do "vai junto") — as regras estão todas
@@ -2829,7 +2840,8 @@ PROJETO APP LOGISTICA/        ← raiz do repositório Git
 ├── LOG-ALTERACOES.txt        ← log de todas as alterações
 ├── PLANO-METRICAS.md         ← a fase de métricas (por quê e em que ordem)
 ├── PLANO-SERVIDOR.md         ← o servidor Cloudflare, passo a passo e riscos
-├── REQUISITOS-REGIOES.md     ← requisitos das "regiões prontas" (29/11/2026, não implementado)
+├── REQUISITOS-REGIOES.md     ← requisitos das "regiões prontas" (29/11/2026)
+├── beta/index.html           ← cópia de testes com as regiões prontas (memória separada: hgbeta_*)
 ├── FERIADOS-2026.md          ← levantamento das datas, com fonte (v8.27.0)
 ├── Feriados_Municipais_Ano_2026.pdf  ← a lista do TRE-SC (fonte)
 ├── README.md

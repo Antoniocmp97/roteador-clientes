@@ -8425,3 +8425,66 @@ temas): 24 casos passaram, 1 falhou (origem -> km, corrigido e retestado),
 Tela do campo por link: 0 erros. Reteste das três correções finais: km
 acompanha a origem, foco no Desfazer e depois na busca, Esc com menu aberto
 fecha só o menu. Sem erro de console.
+
+--------------------------------------------------------
+[29/11/2026] Regiões prontas — página BETA (beta/index.html, 8.38.0-beta.1)
+--------------------------------------------------------
+- Escolhas do usuário na COMPARACAO-REGIOES.html: gaveta C2 (lista por
+  cidade), grupos tracejados sem âmbar, "Dividir em [N] rotas", legenda das
+  idades, configuração em cartão por cidade (B). Pedido: "deixe os implementos
+  apenas fora do site original" -> página beta separada (escolha dele).
+- beta/index.html = index.html v8.37.0 + desvio de memória (toda chave hg_*
+  vira hgbeta_*, porque o localStorage é do endereço e não da pasta), selo
+  BETA, noindex. O index.html da raiz NÃO mudou.
+- Implementado na beta: espera em dias úteis (fim de semana, feriado nacional
+  e municipal da cidade da pendência); município de cada pendência pelo
+  Nominatim, guardado em `mun`; regiões prontas (X livres ou N dias úteis,
+  exceção por cidade, "vai junto", adiar até amanhã/segunda); lista por
+  cidade com as prontas primeiro e "Montar rota" (técnico, "já tem N ->
+  ficaria com M", anexas marcáveis, dividir, adiar, ver no mapa); bolinha
+  vermelha na aba; rodapé fixo com Desfazer; grupos com letra + cidade e
+  contorno tracejado; configuração (padrão, cartões, chips "vão junto").
+- Agente testador: 31 passaram, 11 falharam, 2 não testáveis. As 11
+  corrigidas e retestadas: técnico escolhido voltava ao aberto a cada
+  redesenho; "Dividir" de uma região misturava outras cidades ao mudar o
+  número (agora guarda o escopo, com "dividir todas as cidades"); anexa pronta
+  ficava abaixo de principal não pronta; tema não trocava a 1ª cor de grupo no
+  mapa; adiamento não caía se uma saía e outra entrava (agora: pendência
+  lançada depois do adiamento); "sem cidade" dizia que adiou; "usar o padrão"
+  deixava lixo que virava cartão; foco perdido em 3 controles; padrão vazio
+  ficava vazio na tela; Nominatim pedia 2x a mesma coordenada (a que está em
+  busca agora não era vista); "Ver no mapa" não acendia os quadradinhos.
+- Desempenho medido pelo testador: pendRender com 40 pendências ~15 ms.
+- Isolamento conferido: nenhuma chave hg_* gravada pela beta; hg_municipios
+  intacto do começo ao fim.
+
+PENDENTE / OBSERVADO
+  - O pedido duplicado ao Nominatim também existe no site (código de antes),
+    só que lá é raro: corrigir junto quando a beta for para o site.
+  - Âmbar no tema claro a 3,14:1 (ponto 2 da revisão de layout, em aberto).
+  - Antes de restaurar o dia, as pendências "na rota" contam como livres e a
+    bolinha acende cedo.
+  - Estouro de 13px a 375px no ".dia-rota" do cabeçalho (anterior à beta).
+
+--------------------------------------------------------
+[30/11/2026] Beta das regiões prontas — segunda rodada dos agentes (8.38.0-beta.2)
+--------------------------------------------------------
+- Testador: 25 passaram, 1 falhou, 2 não testáveis. As 11 correções da
+  rodada anterior confirmadas. Falha nova corrigida: "Desfazer" de um ✕ criava
+  pendência DUPLICADA se o mesmo cliente tinha sido lançado de novo. Também:
+  "Ver no mapa" da cidade não identificada passou a acender, e o quadradinho
+  aceso fica sempre por cima.
+- Usabilidade: 15 achados. Aplicados agora (sem escolha visual): motivo por
+  extenso no cabeçalho da cidade ("Pronta: 6 entregas (avisa com 5)" /
+  "Pronta: a mais antiga espera 6 dias úteis (avisa com 5)"); Esc fecha
+  primeiro o "Montar rota" ou a configuração; foco depois de Mandar e Adiar;
+  "Montar rotas à mão" não encolhe (19 -> 36px); "quantidade parecida" mais
+  justa até 10 pendências (7 em 2 dava 5/2, 6 em 2 dá 3/3); "Dividir" de uma
+  cidade enquadra só ela; textos da gaveta na escala de 3 degraus.
+- Ficam para depois do teste do usuário (escolha dele): Desfazer também para
+  Mandar/Adiar/Configurar; Adiar e Ver no mapa fora do "Montar rota"; texto
+  "N prontas" na aba no lugar da bolinha; lista de cada cidade dobrada;
+  técnico padrão no "Montar rota"; âmbar de texto no tema claro (3,1:1);
+  destaque do "Ver no mapa" apagando o resto; alvos maiores no toque.
+- Publicada a beta em .../roteador-clientes/beta/ (pedido do usuário). O site
+  principal continua na v8.37.0.
