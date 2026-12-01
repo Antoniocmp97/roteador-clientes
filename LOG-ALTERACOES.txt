@@ -8536,3 +8536,29 @@ PENDENTE / OBSERVADO
   Fumaça dentro de Içara, 4 áreas para 5 cidades).
 - O desenho do perímetro virou função própria (desenharPerimetro), usada pelos
   dois caminhos. Modo leve: 0 animações.
+
+--------------------------------------------------------
+[30/11/2026] Beta 8.38.0-beta.7/beta.8 — gaveta com vidro, ordem à mão e mover de cidade
+--------------------------------------------------------
+- Pedido do usuário: "o mesmo layout e funcionalidades das outras abas, como
+  transparência, poder jogar uma entrega para cima ou baixo, e também podendo
+  ser colocado em outra cidade". Feito em três partes:
+  1. Vidro: a gaveta usa o material do painel (gradiente, blur 16px +
+     saturação, véu, fio de luz, raio 18px). Opaca com transparência
+     desligada, modo leve, tela estreita e enquanto o mapa se mexe.
+  2. Ordem: alça ⋮⋮ em cada pendência (arrastar, ou setas ↑↓ no teclado).
+     Campo `ord`; vale no "Montar rota" e nos grupos à mão. Lançada depois
+     vai para o fim.
+  3. Outra cidade: arrastar para a lista ou o cabeçalho de outra cidade grava
+     `munManual` (o município real fica em `mun`), selo "movida", Desfazer.
+     Os dias úteis continuam pelos feriados do município REAL.
+- Testador: 27 passaram, 4 falharam, 2 não testáveis. Corrigidas (beta.8):
+  vidro não saía com o mapa em movimento (especificidade do seletor); Desfazer
+  do "foi para" desfazia reordenações feitas depois em outras cidades (agora
+  só as duas cidades envolvidas); a linha arrastada descolava do ponteiro
+  quando a gaveta rolava sozinha (121 px -> acompanha); grupos à mão
+  ignoravam a ordem à mão. Também: linha arrastada sem sombra no modo leve e
+  sem mudar de altura.
+- Observados, em aberto: pendência movida não volta à cidade real se aquela
+  lista ficou vazia (só pelo Desfazer da sessão); mudança de ordem não é
+  anunciada ao leitor de tela; âmbar no tema claro (ponto 2 do layout).

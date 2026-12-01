@@ -664,6 +664,45 @@
   .gaveta-pend .gp-link.ligado{color:var(--text); text-decoration-style:solid;}
   .aba-pend .pend-dot{position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%;
                background:var(--danger); box-shadow:0 0 0 2px var(--ink);}
+  /* Parte 1 (beta.7, pedido do usuário: "o mesmo layout e funcionalidades das
+     outras abas, como transparência"): a gaveta usa o MESMO material de vidro
+     do painel — tinta em gradiente, desfoque com saturação, véu e fio de luz —
+     e o mesmo opaco quando o vidro está desligado, no modo leve (que desliga o
+     vidro) ou em tela estreita. Enquanto o mapa se mexe, o borrão sai, como no
+     painel (body.vidro-parado). */
+  @media (min-width:761px){
+    :root:not([data-vidro="0"]) .gaveta-pend{
+        border-color:transparent; border-radius:18px;
+        background:linear-gradient(to bottom,
+                   color-mix(in srgb, var(--panel) 84%, transparent),
+                   color-mix(in srgb, var(--panel) 94%, transparent));
+        backdrop-filter:blur(16px) saturate(140%);
+        -webkit-backdrop-filter:blur(16px) saturate(140%);
+        box-shadow:inset 0 0 0 2000px rgba(0,0,0,.18),
+                   inset 0 1px 0 rgba(255,255,255,.16),
+                   inset 0 0 0 1px rgba(255,255,255,.10),
+                   0 10px 34px rgba(0,0,0,.42);
+    }
+    :root[data-tema="claro"]:not([data-vidro="0"]) .gaveta-pend{
+        box-shadow:inset 0 0 0 2000px rgba(255,255,255,.35),
+                   inset 0 1px 0 rgba(255,255,255,.9),
+                   inset 0 0 0 1px rgba(255,255,255,.55),
+                   0 10px 30px rgba(21,34,41,.18);
+    }
+    /* As caixas de dentro acompanham, como no painel */
+    :root:not([data-vidro="0"]) .gaveta-pend input[type="search"],
+    :root:not([data-vidro="0"]) .gaveta-pend select,
+    :root:not([data-vidro="0"]) .gaveta-pend .cfg-num{background:color-mix(in srgb, var(--panel-2) 80%, transparent);}
+    /* ⚠️ Com o :root:not(...) na frente, para pesar mais que a regra do vidro
+       acima — sem ele a gaveta continuava com borrão durante o arraste do mapa
+       (achado pelo testador) */
+    :root:not([data-vidro="0"]) body.vidro-parado .gaveta-pend{
+        backdrop-filter:none; -webkit-backdrop-filter:none;
+        background:linear-gradient(to bottom,
+                   color-mix(in srgb, var(--panel) 84%, var(--map-bg)),
+                   color-mix(in srgb, var(--panel) 94%, var(--map-bg)));
+    }
+  }
   /* O zoom do Leaflet mora no canto que a gaveta cobre: ele anda junto */
   body.pend-aberta .leaflet-top.leaflet-left{left:364px;}
   .gaveta-pend .gp-tit{display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -702,7 +741,7 @@
   .gaveta-pend .gp-grupo .gl{color:var(--muted); font-size:11.5px; line-height:1.4;}
   .gaveta-pend .gp-grupo .gl .inc{color:var(--teal);}
   .gaveta-pend .gp-lista{display:flex; flex-direction:column;}
-  .gaveta-pend .gp-item{display:grid; grid-template-columns:auto 1fr auto auto; gap:0 8px; align-items:center;
+  .gaveta-pend .gp-item{display:grid; grid-template-columns:auto auto 1fr auto; gap:0 8px; align-items:center;
                padding:7px 0; border-top:1px solid var(--line);}
   .gaveta-pend .gp-item:first-child{border-top:none;}
   .gaveta-pend .gp-item .nm{font-weight:600; min-width:0; overflow-wrap:anywhere;}
@@ -722,6 +761,19 @@
   /* ✓ e ✕ com 32px e 8px entre eles (v8.37.0; eram 26×24 colados a 2px, e o ✕
      é o que apaga), e 40px no toque, como os botões de ícone desde a v8.23.1 */
   .gaveta-pend .gp-acoes{display:flex; gap:8px;}
+  /* Alça de arrastar (partes 2 e 3), o mesmo desenho e o mesmo âmbar
+     translúcido da alça da Ordem da viagem */
+  .gaveta-pend .gp-alca{width:22px; height:32px; margin-left:-6px; padding:0; border:none; border-radius:5px; background:none;
+               color:var(--muted); cursor:grab; display:flex; align-items:center; justify-content:center; touch-action:none;}
+  .gaveta-pend .gp-alca svg{width:10px; height:16px; fill:currentColor;}
+  .gaveta-pend .gp-alca:hover, .gaveta-pend .gp-alca:focus-visible{color:var(--amber); background:color-mix(in srgb, var(--amber) 14%, transparent);}
+  .gaveta-pend .gp-item.arrastando{background:var(--panel-2); outline:1px solid var(--amber); outline-offset:-1px; border-radius:8px;
+               box-shadow:0 6px 18px var(--sombra); position:relative; z-index:2; opacity:.95;}
+  .gaveta-pend .gp-item.arrastando .gp-alca{cursor:grabbing; color:var(--amber);}
+  .gaveta-pend .gp-vao{height:0; border-top:2px solid var(--amber); margin:-1px 0; position:relative;}
+  .gaveta-pend .cid.alvo-arrasto > .cid-cab .cn{outline:2px dashed var(--amber); outline-offset:3px; border-radius:4px;}
+  .gaveta-pend .mov{font-size:10.5px; font-weight:600; color:var(--teal); border:1px dashed var(--teal); border-radius:999px; padding:0 6px;}
+  @media (pointer:coarse){ .gaveta-pend .gp-alca{width:32px; height:40px;} }
   @media (pointer:coarse){
     .gaveta-pend .gp-acao, .gaveta-pend .gp-fechar{width:40px; height:40px;}
   }
@@ -846,7 +898,7 @@
   :root[data-leve="1"] .guia, :root[data-leve="1"] .console,
   :root[data-leve="1"] .modulo-movel,
   :root[data-leve="1"] .retomar-dia,
-  :root[data-leve="1"] .gaveta-pend{box-shadow:none !important;}
+  :root[data-leve="1"] .gaveta-pend, :root[data-leve="1"] .gaveta-pend .gp-item.arrastando{box-shadow:none !important;}
   /* Os dois que o modo leve já força NÃO somem mais (v8.25.0): ficam no menu
      "Exibição", travados e com o motivo escrito — ver aplicarModoLeve(). O ímã
      continua sumindo junto com as janelas, pela regra dele. */
@@ -2819,7 +2871,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.6';
+const VERSAO = '8.38.0-beta.8';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5135,6 +5187,9 @@ var pendManualAberto = false;         // "Montar rotas à mão" (dobrado por pad
 var pendCfgAberta = false;            // configuração das regiões
 var cacheFechado = new Map();         // iso -> feriados 'fechado' daquele dia
 var SVG_PEND_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var SVG_PEND_ALCA = '<svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg>';
+var pendArrasto = null;               // {id, ...} enquanto uma pendência é arrastada
+var pendRenderAdiado = false;         // pedido de desenho que chegou no meio do arraste
 var SVG_PEND_X  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 function pendLer(){
@@ -5165,18 +5220,32 @@ function diaUtil(d, cidade){
 function pendDias(x){
   const ini = new Date(x.criada); ini.setHours(0,0,0,0);
   const hoje = new Date(); hoje.setHours(0,0,0,0);
-  const cidade = pendCidade(x);
+  // O feriado é o do município DE VERDADE do endereço, mesmo que a pendência
+  // tenha sido arrastada para a lista de outra cidade (parte 3)
+  const cidade = pendCidadeReal(x);
   let n = 0;
   for (let d = somaDias(ini, 1), i = 0; d <= hoje && i < 400; d = somaDias(d, 1), i++) if (diaUtil(d, cidade)) n++;
   return n;
 }
 /* Município da pendência: guardado nela (`mun`, campo opcional, sem mudar o v:1)
    assim que a fila do Nominatim responde — a mesma de municipioDaParada(). */
-function pendCidade(x){
+function pendCidadeReal(x){
   if (x.mun) return x.mun;
   const m = municipioDaParada(x);
   if (m){ x.mun = m; pendSalvar(); }
   return m || '';
+}
+/* Parte 3 (beta.7): a pendência pode ser COLOCADA em outra cidade, arrastando
+   para a lista dela (ex.: um cliente de Turvo que o escritório quer na rota de
+   Araranguá). Fica em `munManual`, sem apagar o município verdadeiro; as
+   regiões, a lista e o perímetro usam o manual. */
+function pendCidade(x){ return x.munManual || pendCidadeReal(x); }
+/* Parte 2: ordem à mão dentro da cidade (`ord`). Quem tem ord vem primeiro, na
+   ordem dela; quem não tem (lançada depois) vai para o fim, pela data. É a
+   ordem em que as paradas entram na viagem pelo "Montar rota". */
+function pendOrdem(a, b){
+  const oa = a.ord ?? Infinity, ob = b.ord ?? Infinity;
+  return oa !== ob ? oa - ob : a.criada - b.criada;
 }
 function pendCorIdade(d){ return d >= 6 ? 'var(--danger)' : d >= 3 ? 'var(--amber)' : '#9FB3BF'; }
 /* ⚠️ No tema claro o vermelho (#B93B2B) com o texto escuro de sempre dava 3,1:1
@@ -5388,7 +5457,8 @@ function pendSugerir(k, lista, cidade){
 }
 // Quem está no grupo g: pendências livres e clientes da base incluídos
 function pendMembros(g){
-  const livres = pendLivres().filter(x => pendGrupo.get('p:' + x.id) === g);
+  const livres = pendLivres().filter(x => pendGrupo.get('p:' + x.id) === g).sort(pendOrdem);   // a ordem à mão vale no "Mandar"
+
   const clientes = [];
   pendGrupo.forEach((v, k) => { if (v === g && k.startsWith('c:')){
     const c = clientPoints.find(cp => 'c:' + cp.id === k); if (c) clientes.push(c); } });
@@ -5492,7 +5562,8 @@ function regioes(){
   const lista = [...por.values()];
   let mudouCfg = false;
   lista.forEach(r => {
-    r.todas.sort((a, b) => a.criada - b.criada);
+    r.todas.sort(pendOrdem);
+    r.livres.sort(pendOrdem);
     r.n = r.livres.length;
     r.espera = r.n ? Math.max(...r.livres.map(pendDias)) : 0;
     r.junto = r.cidade ? regJunto(r.cidade) : '';
@@ -5575,6 +5646,7 @@ function regCidadesConhecidas(){
 function pendRender(){
   const gav = document.getElementById('gavetaPend');
   if (!gav) return;
+  if (pendArrasto){ pendRenderAdiado = true; return; }
   gav.hidden = !pendAberta;
   if (!pendAberta){ regDestaque = null; regTodas = false; }   // os perímetros ficam até serem desligados ou a gaveta fechar
   pendDesenharNoMapa();
@@ -5632,8 +5704,11 @@ function pendRender(){
     const d = pendDias(x), dono = pendDono(x), g = pendGrupo.get('p:' + x.id);
     const marca = dono >= 0 ? pendMarcaCor(tecnicos[dono].cor, `→ ${escaparHtml(tecnicos[dono].nome)}`)
                 : (g !== undefined && pendN ? pendMarcaCor(corGrupo(g), `grupo ${LETRAS_GRUPO[g]}`) : '');
-    return `<div class="gp-item">${idade(d)}
-      <span class="nm">${escaparHtml(x.nome)} ${marca}<small>${escaparHtml(x.cliente)}${x.tipo ? ` · <span class="tipo">${escaparHtml(x.tipo)}</span>` : ''}</small></span>
+    const manual = x.munManual ? ` <span class="mov" title="Colocada à mão nesta cidade (o endereço é de ${escaparHtml(pendCidadeReal(x) || 'outra cidade')})">movida</span>` : '';
+    return `<div class="gp-item" data-id="${x.id}"><button type="button" class="gp-alca" data-pend-alca="${x.id}"
+        title="Arraste para mudar a ordem, ou para a lista de outra cidade. No teclado: setas ↑ ↓"
+        aria-label="Mover ${escaparHtml(x.nome)} (setas para cima e para baixo)">${SVG_PEND_ALCA}</button>${idade(d)}
+      <span class="nm">${escaparHtml(x.nome)} ${marca}${manual}<small>${escaparHtml(x.cliente)}${x.tipo ? ` · <span class="tipo">${escaparHtml(x.tipo)}</span>` : ''}</small></span>
       <span class="gp-acoes"><button class="gp-acao ok" type="button" data-pend-ok="${x.id}" title="Entregue: dar baixa" aria-label="Dar baixa em ${escaparHtml(x.nome)}">${SVG_PEND_OK}</button>
       <button class="gp-acao tirar" type="button" data-pend-x="${x.id}" title="Lançada por engano: tirar da lista" aria-label="Tirar ${escaparHtml(x.nome)} das pendências">${SVG_PEND_X}</button></span></div>`;
   };
@@ -5665,7 +5740,7 @@ function pendRender(){
           ${r.cidade ? `<button type="button" data-reg-adiar="amanha" data-cidade="${escaparHtml(r.cidade)}">Adiar até amanhã</button><button type="button" data-reg-adiar="segunda" data-cidade="${escaparHtml(r.cidade)}">até segunda</button>` : ''}
           <button type="button" data-reg-mapa="${escaparHtml(r.cidade)}">Ver no mapa</button></div></div>`;
     }
-    return `<div class="cid${r.pronta ? ' pronta ' + r.motivo : ''}${r.junto ? ' anexa' : ''}">
+    return `<div class="cid${r.pronta ? ' pronta ' + r.motivo : ''}${r.junto ? ' anexa' : ''}" data-cidade="${escaparHtml(r.cidade)}">
       <div class="cid-cab"><span class="cn"><button type="button" class="cid-nome" data-reg-cidade="${escaparHtml(r.cidade)}" aria-pressed="${regDestaque === r.cidade}"
           title="${regDestaque === r.cidade ? 'Apagar o perímetro desta cidade no mapa' : 'Mostrar no mapa a área desta cidade'}">${nomeC}</button> ${motivo}${fer ? ` <span class="motivo feriado" title="${escaparHtml(fer.t)}">feriado</span>` : ''}<small>${resumo.join(' · ')}</small></span>
         ${r.pronta ? `<button class="gp-bt amber sm" type="button" data-reg-montar="${escaparHtml(r.cidade)}" aria-expanded="${regAberta === r.cidade}">${regAberta === r.cidade ? 'Fechar' : 'Montar rota'}</button>` : ''}</div>
@@ -5960,6 +6035,110 @@ if (!modoCampoAtivo){
     regSalvar(); pendRender(); pendSinalNaAba();
     if (attr){ const de = gav.querySelector(`[${attr}="${CSS.escape(val)}"]`); if (de) de.focus(); }
   });
+  /* ---- Arrastar a pendência: ordem e cidade (partes 2 e 3, beta.7) ----
+     A alça arrasta a linha; uma linha âmbar mostra onde ela cai. Soltando na
+     MESMA cidade, muda a ordem; soltando na lista (ou no cabeçalho) de OUTRA
+     cidade, ela passa a morar lá (`munManual`) — com "Desfazer" no rodapé.
+     ⚠️ Nada espera animação (regra do modo leve): o vão é um elemento movido no
+     DOM e a conta é feita no `pointerup`. Esc cancela. Enquanto arrasta, o
+     pendRender() é adiado, senão o município chegando apagaria a linha da mão. */
+  const pendCidadesNaTela = () => [...gav.querySelectorAll('.cid[data-cidade]')];
+  function pendAlvoArrasto(y, x){
+    const el = document.elementFromPoint(x, y);
+    const cid = el && el.closest('.cid[data-cidade]');
+    if (!cid || !gav.contains(cid)) return null;
+    // "Cidade ainda não identificada" não é destino: só reordena quem já está nela
+    if (!cid.dataset.cidade && pendArrasto.linha.closest('.cid') !== cid) return null;
+    const itens = [...cid.querySelectorAll('.gp-lista > .gp-item')].filter(i => i.dataset.id !== pendArrasto.id);
+    let antes = null;
+    for (const it of itens){ const b = it.getBoundingClientRect(); if (y < b.top + b.height / 2){ antes = it; break; } }
+    return { cid, antes, lista: cid.querySelector('.gp-lista') };
+  }
+  function pendMoverPara(id, cidade, antesId){
+    const x = pendLer().find(y => y.id === id); if (!x) return;
+    const de = pendCidade(x), antesMan = x.munManual;
+    // ⚠️ Só a ordem das DUAS cidades envolvidas: uma foto de todas desfazia
+    // também reordenações feitas depois em outras cidades (achado pelo testador)
+    const ordAntes = new Map(pendAbertas().filter(y => [de, cidade].includes(pendCidade(y))).map(y => [y.id, y.ord]));
+    const mudouCidade = cidade !== de;
+    // a cidade de destino passa a ter ordem explícita, com a movida no lugar dela
+    const lista = pendAbertas().filter(y => y.id !== id && pendCidade(y) === cidade).sort(pendOrdem);
+    let pos = antesId ? lista.findIndex(y => y.id === antesId) : -1;
+    if (pos < 0) pos = lista.length;
+    lista.splice(pos, 0, x);
+    const aplicar = () => {
+      if (mudouCidade) x.munManual = (cidade === pendCidadeReal(x)) ? undefined : cidade;
+      if (x.munManual === undefined) delete x.munManual;
+      lista.forEach((y, i) => { y.ord = i; });
+    };
+    const desfazer = () => {
+      if (antesMan) x.munManual = antesMan; else delete x.munManual;
+      pendLer().forEach(y => { if (!ordAntes.has(y.id)) return; const o = ordAntes.get(y.id); if (o === undefined) delete y.ord; else y.ord = o; });
+    };
+    if (mudouCidade) pendMudar(`${x.nome} foi para ${cidade || 'sem cidade'}.`, aplicar, desfazer);
+    else { aplicar(); pendSalvar(); pendRender(); }
+    pendSinalNaAba();
+    const al = gav.querySelector(`[data-pend-alca="${CSS.escape(id)}"]`); if (al && !mudouCidade) al.focus({ preventScroll: true });
+  }
+  gav.addEventListener('pointerdown', ev => {
+    const al = ev.target.closest('[data-pend-alca]');
+    if (!al || ev.button > 0) return;
+    ev.preventDefault();
+    const linha = al.closest('.gp-item'), rola = gav.querySelector('.gp-rola');
+    pendArrasto = { id: al.dataset.pendAlca, linha, rola, y0: ev.clientY, s0: rola.scrollTop, vao: document.createElement('div'), alvo: null, mexeu: false };
+    pendArrasto.vao.className = 'gp-vao';
+    linha.classList.add('arrastando');
+    al.setPointerCapture(ev.pointerId);
+    const mover = e => {
+      const a = pendArrasto; if (!a) return;
+      // rola a gaveta perto das bordas
+      const rb = a.rola.getBoundingClientRect();
+      if (e.clientY < rb.top + 36) a.rola.scrollTop -= 10; else if (e.clientY > rb.bottom - 36) a.rola.scrollTop += 10;
+      // ⚠️ soma o quanto a gaveta rolou desde o começo, senão a linha descola do ponteiro
+      const dy = e.clientY - a.y0 + (a.rola.scrollTop - a.s0);
+      if (Math.abs(e.clientY - a.y0) > 3) a.mexeu = true;
+      a.linha.style.transform = `translateY(${dy}px)`;
+      a.linha.style.visibility = 'hidden';                    // para o elementFromPoint ver o que está embaixo
+      const alvo = pendAlvoArrasto(e.clientY, e.clientX);
+      a.linha.style.visibility = '';
+      gav.querySelectorAll('.cid.alvo-arrasto').forEach(c => c.classList.remove('alvo-arrasto'));
+      a.alvo = alvo;
+      if (!alvo){ a.vao.remove(); return; }
+      if (alvo.cid !== a.linha.closest('.cid')) alvo.cid.classList.add('alvo-arrasto');
+      if (alvo.antes) alvo.lista.insertBefore(a.vao, alvo.antes); else alvo.lista.appendChild(a.vao);
+    };
+    const fim = ok => {
+      const a = pendArrasto; if (!a) return;
+      window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', solta);
+      window.removeEventListener('pointercancel', cancela); document.removeEventListener('keydown', tecla, true);
+      a.vao.remove(); a.linha.classList.remove('arrastando'); a.linha.style.transform = '';
+      gav.querySelectorAll('.cid.alvo-arrasto').forEach(c => c.classList.remove('alvo-arrasto'));
+      pendArrasto = null;
+      if (ok && a.mexeu && a.alvo){
+        const antesId = a.alvo.antes ? a.alvo.antes.dataset.id : null;
+        pendMoverPara(a.id, a.alvo.cid.dataset.cidade, antesId);
+      } else if (pendRenderAdiado){ pendRenderAdiado = false; pendRender(); }
+      pendRenderAdiado = false;
+    };
+    const solta = () => fim(true), cancela = () => fim(false);
+    const tecla = e => { if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fim(false); } };
+    window.addEventListener('pointermove', mover); window.addEventListener('pointerup', solta);
+    window.addEventListener('pointercancel', cancela); document.addEventListener('keydown', tecla, true);
+  });
+  // Teclado: setas na alça mudam a ordem dentro da cidade (não muda de cidade)
+  gav.addEventListener('keydown', ev => {
+    const al = ev.target.closest && ev.target.closest('[data-pend-alca]');
+    if (!al || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+    ev.preventDefault();
+    const id = al.dataset.pendAlca, cid = al.closest('.cid[data-cidade]');
+    const ids = [...cid.querySelectorAll('.gp-lista > .gp-item')].map(i => i.dataset.id);
+    const i = ids.indexOf(id), j = ev.key === 'ArrowUp' ? i - 1 : i + 1;
+    if (j < 0 || j >= ids.length) return;
+    // antes de quem ela fica: subindo, antes do vizinho de cima; descendo, antes do que vem depois do de baixo
+    const antesId = ev.key === 'ArrowUp' ? ids[j] : (ids[j + 1] || null);
+    pendMoverPara(id, cid.dataset.cidade, antesId);
+  });
+
   /* Esc fecha a gaveta de qualquer lugar (v8.37.0), e não só com o foco dentro
      dela — desde que não haja outra coisa para o Esc cancelar: menu Exibição,
      paleta de cor, ou um arraste em curso (ponteiro apertado). */
