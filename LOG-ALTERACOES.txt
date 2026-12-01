@@ -8488,3 +8488,10 @@ PENDENTE / OBSERVADO
   destaque do "Ver no mapa" apagando o resto; alvos maiores no toque.
 - Publicada a beta em .../roteador-clientes/beta/ (pedido do usuário). O site
   principal continua na v8.37.0.
+
+--------------------------------------------------------
+[30/11/2026] Beta 8.38.0-beta.3 — selo BETA pulsante
+--------------------------------------------------------
+- Pedido do usuário: efeito pulsante na etiqueta "BETA". Anel vermelho que
+  cresce e some a cada 1,6s (box-shadow animado). Parado com o modo leve e com
+  "reduzir movimento". Só na beta; o site principal continua na v8.37.0.

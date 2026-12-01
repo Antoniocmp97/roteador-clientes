@@ -2094,7 +2094,18 @@
     .btn-feito,.confirmar-botoes button{padding:18px 10px;font-size:16px;}
   }
   .selo-beta{margin-left:8px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:700;
-             letter-spacing:.5px; color:#fff; background:var(--danger); vertical-align:2px;}
+             letter-spacing:.5px; color:#fff; background:var(--danger); vertical-align:2px;
+             animation:betaPulsa 1.6s ease-in-out infinite;}
+  /* Pulso do selo BETA (pedido do usuário): um anel que cresce e some, para a
+     página de testes nunca ser confundida com o site da equipe. Só decoração —
+     nada espera o fim dele. Some com o modo leve (a regra geral já zera as
+     animações) e com "reduzir movimento" do sistema, e o selo fica parado. */
+  @keyframes betaPulsa{
+    0%  {box-shadow:0 0 0 0 rgba(226,96,79,.65);}
+    70% {box-shadow:0 0 0 7px rgba(226,96,79,0);}
+    100%{box-shadow:0 0 0 0 rgba(226,96,79,0);}
+  }
+  @media (prefers-reduced-motion: reduce){ .selo-beta{animation:none;} }
 </style>
 <script>
   /* ⚠️ PÁGINA BETA (regiões prontas, 29/11/2026). O localStorage é do ENDEREÇO
@@ -2799,7 +2810,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.2';
+const VERSAO = '8.38.0-beta.3';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
