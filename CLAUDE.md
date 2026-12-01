@@ -2328,7 +2328,7 @@ Ainda em aberto:
   junto" aprovadas. ⚠️ **IMPLEMENTAR FORA DO SITE ORIGINAL** — pedido dele:
   "não implemente nada lá ainda". O `index.html` publicado não recebe as
   regiões até ele liberar. ✅ **Construída em `beta/index.html`** (29/11,
-  `8.38.0-beta.4`, 30/11: selo BETA pulsante e perímetro da cidade ao clicar no nome), escolha dele entre beta publicada, ramo e arquivo local:
+  `8.38.0-beta.5`, 30/11: selo BETA pulsante e perímetro da cidade ao clicar no nome), escolha dele entre beta publicada, ramo e arquivo local:
   uma cópia do app servida em `…/roteador-clientes/beta/`, com selo **BETA**
   vermelho, `noindex`, e **memória separada** — um script no início do `<head>`
   desvia toda chave `hg_*` para `hgbeta_*`. ⚠️ Isso não é zelo: o localStorage é

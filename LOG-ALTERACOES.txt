@@ -8513,3 +8513,13 @@ PENDENTE / OBSERVADO
 - ⚠️ Teste: ao trocar de cidade, o rótulo antigo ainda existe por 0,2 s — é o
   fade do próprio Leaflet ao fechar tooltip, não vazamento. Medido depois de
   400 ms: um rótulo só, e zero ao desligar. Modo leve: 0 animações.
+
+--------------------------------------------------------
+[30/11/2026] Beta 8.38.0-beta.5 — perímetro encosta nos pontos
+--------------------------------------------------------
+- Relatado pelo usuário com print (marcas vermelhas): o contorno passava longe
+  dos quadradinhos das pontas. A folga era 500 m fixos, que no zoom 14 viram
+  ~50 px. Agora a folga é em PIXELS da tela (22 px, meio quadradinho e um
+  respiro), e o contorno é refeito no fim de cada zoom.
+- Medido: distância do ponto da ponta até o contorno = 20,9 px nos zooms 11,
+  12 e 14 (antes crescia com o zoom).
