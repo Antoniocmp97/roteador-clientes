@@ -652,7 +652,14 @@
   .gaveta-pend .chip-add{height:28px; border-radius:999px; border:1px dashed var(--line); background:none; color:var(--muted); padding:0 8px; font:inherit; font-size:11.5px;}
   /* O sinal de cidade pronta na aba */
   .aba.aba-pend{position:relative;}
-  .pin-pend.destaque{transform:scale(1.35); outline:2px solid var(--text) !important; outline-offset:2px;}
+  .pin-pend.destaque{transform:scale(1.35);}
+  .gaveta-pend .cid-nome{background:none; border:none; padding:2px 0; margin:0; font:inherit; color:inherit; cursor:pointer;
+               text-align:left; text-decoration:underline dotted; text-underline-offset:3px; min-height:28px;}
+  .gaveta-pend .cid-nome:hover{text-decoration-style:solid;}
+  .gaveta-pend .cid-nome[aria-pressed="true"]{text-decoration:underline solid 2px;}
+  .rot-cidade{background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px;
+              font:600 11.5px Inter,sans-serif; padding:2px 7px; box-shadow:none;}
+  .rot-cidade::before{display:none;}
   .aba-pend .pend-dot{position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%;
                background:var(--danger); box-shadow:0 0 0 2px var(--ink);}
   /* O zoom do Leaflet mora no canto que a gaveta cobre: ele anda junto */
@@ -2810,7 +2817,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.3';
+const VERSAO = '8.38.0-beta.4';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5544,7 +5551,7 @@ function regAdiar(cidade, quando){
 }
 function regVerNoMapa(cidade){
   const r = regioes().find(o => o.cidade === cidade); if (!r || !map) return;
-  regDestaque = cidade;               // RF-11: os quadradinhos dela crescem (até outra ação)
+  regDestaque = cidade;               // RF-11: perímetro da cidade + quadradinhos maiores
   pendDesenharNoMapa();
   const pts = r.todas.concat(...r.anexas.map(a => a.livres)).map(x => [x.lat, x.lng]);
   const larg = window.matchMedia('(max-width:760px)').matches ? 40 : 380;
@@ -5561,7 +5568,7 @@ function pendRender(){
   const gav = document.getElementById('gavetaPend');
   if (!gav) return;
   gav.hidden = !pendAberta;
-  regDestaque = null;                 // o "Ver no mapa" acende até a próxima mudança na gaveta
+  if (!pendAberta) regDestaque = null;    // o perímetro da cidade fica até ser desligado ou a gaveta fechar
   pendDesenharNoMapa();
   if (!pendAberta) return;
   const abertas = pendAbertas();
@@ -5651,7 +5658,8 @@ function pendRender(){
           <button type="button" data-reg-mapa="${escaparHtml(r.cidade)}">Ver no mapa</button></div></div>`;
     }
     return `<div class="cid${r.pronta ? ' pronta ' + r.motivo : ''}${r.junto ? ' anexa' : ''}">
-      <div class="cid-cab"><span class="cn">${nomeC} ${motivo}${fer ? ` <span class="motivo feriado" title="${escaparHtml(fer.t)}">feriado</span>` : ''}<small>${resumo.join(' · ')}</small></span>
+      <div class="cid-cab"><span class="cn"><button type="button" class="cid-nome" data-reg-cidade="${escaparHtml(r.cidade)}" aria-pressed="${regDestaque === r.cidade}"
+          title="${regDestaque === r.cidade ? 'Apagar o perímetro desta cidade no mapa' : 'Mostrar no mapa a área desta cidade'}">${nomeC}</button> ${motivo}${fer ? ` <span class="motivo feriado" title="${escaparHtml(fer.t)}">feriado</span>` : ''}<small>${resumo.join(' · ')}</small></span>
         ${r.pronta ? `<button class="gp-bt amber sm" type="button" data-reg-montar="${escaparHtml(r.cidade)}" aria-expanded="${regAberta === r.cidade}">${regAberta === r.cidade ? 'Fechar' : 'Montar rota'}</button>` : ''}</div>
       ${anexasTxt}${escolha}
       <div class="gp-lista">${r.todas.map(item).join('')}</div></div>`;
@@ -5736,6 +5744,31 @@ function pendDesenharNoMapa(){
   if (pendCamada){ map.removeLayer(pendCamada); pendCamada = null; }
   if (!pendAberta) return;
   pendCamada = L.layerGroup();
+  /* Perímetro da cidade clicada (envoltória convexa, pedido do usuário em
+     30/11/2026: "clicar em cima de Criciúma e o desenho aparecer e mapear a
+     área"). Cada ponto vira um círculo de 12 pontos antes da
+     envoltória (500 m): assim o contorno tem folga e funciona com 1 ou 2 pendências,
+     em que a envoltória pura seria um ponto ou uma linha. Contínuo, para não se
+     confundir com o TRACEJADO dos grupos. */
+  if (regDestaque !== null){
+    const r = regioes().find(o => o.cidade === regDestaque);
+    if (!r) regDestaque = null;
+    else {
+      const itens = r.todas.concat(...r.anexas.map(a => a.livres));
+      const nuvem = [];
+      itens.forEach(x => { for (let k = 0; k < 12; k++){ const ang = k * Math.PI / 6;
+        nuvem.push([x.lat + Math.sin(ang) * 500 / 111320, x.lng + Math.cos(ang) * 500 / (111320 * Math.cos(x.lat * Math.PI / 180))]); } });
+      const cor = corGrupo(0);
+      const pol = L.polygon(pendCasco(nuvem), { color: cor, weight: 2, opacity: .9, fillColor: cor, fillOpacity: .1, interactive: false });
+      pendCamada.addLayer(pol);
+      // ⚠️ O rótulo vai preso a um marcador invisível DENTRO da camada: um
+      // L.tooltip solto não saía do mapa ao trocar de cidade (pego no teste)
+      pendCamada.addLayer(L.marker([pol.getBounds().getNorth(), pol.getBounds().getCenter().lng],
+          { icon: L.divIcon({ className: '', html: '', iconSize: [0, 0] }), interactive: false, keyboard: false })
+        .bindTooltip(`${escaparHtml(r.cidade || 'Cidade ainda não identificada')} · ${itens.length} ${itens.length === 1 ? 'entrega' : 'entregas'}`,
+          { permanent: true, direction: 'top', className: 'rot-cidade', offset: [0, -2] }));
+    }
+  }
   // contornos dos grupos sugeridos
   for (let g = 0; g < pendN; g++){
     const { livres, clientes } = pendMembros(g);
@@ -5814,6 +5847,12 @@ if (!modoCampoAtivo){
     }
     if (t.dataset.regAdiar !== undefined) return regAdiar(t.dataset.cidade, t.dataset.regAdiar);
     if (t.dataset.regMapa !== undefined) return regVerNoMapa(t.dataset.regMapa);
+    if (t.dataset.regCidade !== undefined){
+      const c = t.dataset.regCidade;
+      if (regDestaque === c){ regDestaque = null; pendRender(); }
+      else { regVerNoMapa(c); pendRender(); }
+      const b = gav.querySelector(`[data-reg-cidade="${CSS.escape(c)}"]`); if (b) b.focus(); return;
+    }
     if (t.dataset.cfgPadrao !== undefined){
       const c = t.dataset.cfgPadrao, cfg = regLer();
       delete cfg.cidades[c];

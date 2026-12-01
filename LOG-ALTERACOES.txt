@@ -8495,3 +8495,21 @@ PENDENTE / OBSERVADO
 - Pedido do usuário: efeito pulsante na etiqueta "BETA". Anel vermelho que
   cresce e some a cada 1,6s (box-shadow animado). Parado com o modo leve e com
   "reduzir movimento". Só na beta; o site principal continua na v8.37.0.
+
+--------------------------------------------------------
+[30/11/2026] Beta 8.38.0-beta.4 — perímetro da cidade ao clicar no nome
+--------------------------------------------------------
+- Pedido do usuário (com print): clicar em "Criciúma" na gaveta e o desenho
+  aparecer mapeando a área. O nome de cada cidade virou botão: desenha a
+  envoltória convexa (convex hull) das pendências dela — e das cidades que vão
+  junto —, aproxima o mapa, aumenta os quadradinhos e põe um rótulo
+  "Criciúma · 6 entregas" em cima. Clicar de novo apaga; clicar em outra troca.
+- Cada ponto vira um círculo de 500 m antes da envoltória: o contorno tem
+  folga e funciona com 1 ou 2 pendências. Linha CONTÍNUA (os grupos à mão
+  são tracejados).
+- O perímetro fica até ser desligado ou a gaveta fechar (antes o destaque do
+  "Ver no mapa" sumia a cada redesenho). O destaque do quadradinho deixou de
+  usar contorno, que apagava o tracejado do grupo.
+- ⚠️ Teste: ao trocar de cidade, o rótulo antigo ainda existe por 0,2 s — é o
+  fade do próprio Leaflet ao fechar tooltip, não vazamento. Medido depois de
+  400 ms: um rótulo só, e zero ao desligar. Modo leve: 0 animações.
