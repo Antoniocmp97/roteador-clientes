@@ -8523,3 +8523,16 @@ PENDENTE / OBSERVADO
   respiro), e o contorno é refeito no fim de cada zoom.
 - Medido: distância do ponto da ponta até o contorno = 20,9 px nos zooms 11,
   12 e 14 (antes crescia com o zoom).
+
+--------------------------------------------------------
+[30/11/2026] Beta 8.38.0-beta.6 — "Ver todas as áreas"
+--------------------------------------------------------
+- Pedido do usuário: um botão como o clique na cidade, mas com todos os
+  desenhos juntos, para visualização macro. Link "Ver todas as áreas" no
+  título "Por cidade": perímetro de cada cidade com pendência, cada uma numa
+  cor da paleta dos grupos (bolinha da cor no rótulo), e o mapa enquadra
+  todas. "Apagar áreas" desliga; clicar no nome de uma cidade volta a uma só.
+- A cidade que vai junto entra no perímetro da principal (testado: Morro da
+  Fumaça dentro de Içara, 4 áreas para 5 cidades).
+- O desenho do perímetro virou função própria (desenharPerimetro), usada pelos
+  dois caminhos. Modo leve: 0 animações.

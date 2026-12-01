@@ -660,6 +660,8 @@
   .rot-cidade{background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px;
               font:600 11.5px Inter,sans-serif; padding:2px 7px; box-shadow:none;}
   .rot-cidade::before{display:none;}
+  .rot-cidade i{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:0;}
+  .gaveta-pend .gp-link.ligado{color:var(--text); text-decoration-style:solid;}
   .aba-pend .pend-dot{position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%;
                background:var(--danger); box-shadow:0 0 0 2px var(--ink);}
   /* O zoom do Leaflet mora no canto que a gaveta cobre: ele anda junto */
@@ -2817,7 +2819,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.5';
+const VERSAO = '8.38.0-beta.6';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5549,9 +5551,13 @@ function regAdiar(cidade, quando){
   pendAviso(`${cidade} adiada até ${quando === 'segunda' ? 'segunda' : 'amanhã'} (ou até chegar entrega nova).`);
   pendRender(); pendSinalNaAba(); pendFocoDepois();
 }
-var regEscutaZoom = false;
+var regEscutaZoom = false, regTodas = false;
+function regEscutarZoom(){
+  if (!regEscutaZoom && map){ regEscutaZoom = true; map.on('zoomend', () => { if (pendAberta && (regTodas || regDestaque !== null)) pendDesenharNoMapa(); }); }
+}
 function regVerNoMapa(cidade){
-  if (!regEscutaZoom && map){ regEscutaZoom = true; map.on('zoomend', () => { if (pendAberta && regDestaque !== null) pendDesenharNoMapa(); }); }
+  regEscutarZoom();
+  regTodas = false;                   // uma cidade só tira o "todas" 
   const r = regioes().find(o => o.cidade === cidade); if (!r || !map) return;
   regDestaque = cidade;               // RF-11: perímetro da cidade + quadradinhos maiores
   pendDesenharNoMapa();
@@ -5570,7 +5576,7 @@ function pendRender(){
   const gav = document.getElementById('gavetaPend');
   if (!gav) return;
   gav.hidden = !pendAberta;
-  if (!pendAberta) regDestaque = null;    // o perímetro da cidade fica até ser desligado ou a gaveta fechar
+  if (!pendAberta){ regDestaque = null; regTodas = false; }   // os perímetros ficam até serem desligados ou a gaveta fechar
   pendDesenharNoMapa();
   if (!pendAberta) return;
   const abertas = pendAbertas();
@@ -5708,7 +5714,8 @@ function pendRender(){
     <div class="gp-resultados" id="pendResultados"></div>
     ${manual}
     ${naRota ? `<div class="gp-tit"><span>Na rota <small>· dê baixa quando o técnico voltar</small></span></div><div>${naRota}</div>` : ''}
-    <div class="gp-tit"><span>Por cidade <small>· ${prontas ? `${prontas} ${prontas === 1 ? 'pronta' : 'prontas'}, primeiro` : 'nenhuma pronta ainda'}</small></span></div>
+    <div class="gp-tit"><span>Por cidade <small>· ${prontas ? `${prontas} ${prontas === 1 ? 'pronta' : 'prontas'}, primeiro` : 'nenhuma pronta ainda'}</small></span>
+      ${lista ? `<button type="button" class="gp-link${regTodas ? ' ligado' : ''}" data-reg-todas aria-pressed="${regTodas}">${regTodas ? 'Apagar áreas' : 'Ver todas as áreas'}</button>` : ''}</div>
     ${lista ? `<div class="legenda-idade">Esperando, em dias úteis: <span><i style="background:#9FB3BF"></i>até 2</span><span><i style="background:var(--amber)"></i>3 a 5</span><span><i style="background:var(--danger)"></i>6 ou mais</span></div>
       <div class="gp-cidades">${lista}</div>` : `<div class="gp-dica">Nenhuma entrega em aberto. Lance a primeira na busca acima.</div>`}
   </div>
@@ -5752,31 +5759,19 @@ function pendDesenharNoMapa(){
      envoltória (22 px de raio): assim o contorno tem folga e funciona com 1 ou 2 pendências,
      em que a envoltória pura seria um ponto ou uma linha. Contínuo, para não se
      confundir com o TRACEJADO dos grupos. */
-  if (regDestaque !== null){
-    const r = regioes().find(o => o.cidade === regDestaque);
-    if (!r) regDestaque = null;
-    else {
-      const itens = r.todas.concat(...r.anexas.map(a => a.livres));
-      /* ⚠️ A folga é em PIXELS da tela, não em metros (relatado pelo usuário
-         com print: com 500 m fixos, aproximando o mapa sobravam ~50 px entre
-         o quadradinho da ponta e o contorno). 22 px = meio quadradinho e um
-         respiro, em qualquer zoom; o contorno é refeito no fim de cada zoom. */
-      const nuvem = [], pxFolga = 22;
-      itens.forEach(x => {
-        const mpp = 156543.03392 * Math.cos(x.lat * Math.PI / 180) / Math.pow(2, map.getZoom());   // metros por pixel
-        const m = pxFolga * mpp;
-        for (let k = 0; k < 16; k++){ const ang = k * Math.PI / 8;
-          nuvem.push([x.lat + Math.sin(ang) * m / 111320, x.lng + Math.cos(ang) * m / (111320 * Math.cos(x.lat * Math.PI / 180))]); } });
-      const cor = corGrupo(0);
-      const pol = L.polygon(pendCasco(nuvem), { color: cor, weight: 2, opacity: .9, fillColor: cor, fillOpacity: .1, interactive: false });
-      pendCamada.addLayer(pol);
-      // ⚠️ O rótulo vai preso a um marcador invisível DENTRO da camada: um
-      // L.tooltip solto não saía do mapa ao trocar de cidade (pego no teste)
-      pendCamada.addLayer(L.marker([pol.getBounds().getNorth(), pol.getBounds().getCenter().lng],
-          { icon: L.divIcon({ className: '', html: '', iconSize: [0, 0] }), interactive: false, keyboard: false })
-        .bindTooltip(`${escaparHtml(r.cidade || 'Cidade ainda não identificada')} · ${itens.length} ${itens.length === 1 ? 'entrega' : 'entregas'}`,
-          { permanent: true, direction: 'top', className: 'rot-cidade', offset: [0, -2] }));
-    }
+  /* "Ver todas as áreas" (pedido do usuário, 30/11/2026: "um botão que
+     funciona similar, porém abre todos os desenhos juntos, para visualização
+     macro"): o perímetro de cada cidade, cada uma numa cor da paleta dos
+     grupos. A cidade que vai junto entra no perímetro da principal; só tem o
+     dela quando a principal não tem pendência. Os quadradinhos não crescem —
+     isso é do destaque de UMA cidade. */
+  if (regTodas || regDestaque !== null){
+    const regs = regioes().filter(r => r.todas.length);
+    const alvo = regTodas
+      ? regs.filter(r => !(r.junto && regs.some(o => o.cidade === r.junto)))
+      : regs.filter(r => r.cidade === regDestaque);
+    if (!regTodas && !alvo.length) regDestaque = null;
+    alvo.forEach((r, i) => desenharPerimetro(r, regTodas ? corGrupo(i) : corGrupo(0)));
   }
   // contornos dos grupos sugeridos
   for (let g = 0; g < pendN; g++){
@@ -5820,6 +5815,26 @@ function pendRenderTotalRegiao(sel){
   caixa.innerHTML = (v === 'novo' ? `Novo técnico, com <b>${itens.length}</b> ${itens.length === 1 ? 'parada' : 'paradas'}`
     : `${escaparHtml(tecnicos[+v].nome)} já tem ${nPar(+v)} ${nPar(+v) === 1 ? 'parada' : 'paradas'} → <b>ficaria com ${nPar(+v) + itens.length}</b>`) + (km === null ? '' : ` · ~${km} km`);
 }
+/* O perímetro de uma cidade: envoltória convexa com folga de 22 px de TELA em
+   volta de cada ponto (16 pontos por círculo), refeita no fim de cada zoom.
+   ⚠️ A folga em metros (500 m) deixava ~50 px de vão no zoom 14 — relatado
+   pelo usuário com print. ⚠️ O rótulo vai preso a um marcador invisível DENTRO
+   da camada: um L.tooltip solto não saía do mapa ao trocar de cidade. */
+function desenharPerimetro(r, cor){
+  const itens = r.todas.concat(...r.anexas.map(a => a.livres));
+  if (!itens.length) return;
+  const nuvem = [], pxFolga = 22;
+  itens.forEach(x => {
+    const m = pxFolga * 156543.03392 * Math.cos(x.lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+    for (let k = 0; k < 16; k++){ const ang = k * Math.PI / 8;
+      nuvem.push([x.lat + Math.sin(ang) * m / 111320, x.lng + Math.cos(ang) * m / (111320 * Math.cos(x.lat * Math.PI / 180))]); } });
+  const pol = L.polygon(pendCasco(nuvem), { color: cor, weight: 2, opacity: .9, fillColor: cor, fillOpacity: .1, interactive: false });
+  pendCamada.addLayer(pol);
+  pendCamada.addLayer(L.marker([pol.getBounds().getNorth(), pol.getBounds().getCenter().lng],
+      { icon: L.divIcon({ className: '', html: '', iconSize: [0, 0] }), interactive: false, keyboard: false })
+    .bindTooltip(`<i style="background:${cor}"></i>${escaparHtml(r.cidade || 'Cidade ainda não identificada')} · ${itens.length} ${itens.length === 1 ? 'entrega' : 'entregas'}`,
+      { permanent: true, direction: 'top', className: 'rot-cidade', offset: [0, -2] }));
+}
 function pendCasco(pts){
   if (pts.length < 3) return pts;
   pts = pts.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]);
@@ -5856,6 +5871,13 @@ if (!modoCampoAtivo){
     }
     if (t.dataset.regAdiar !== undefined) return regAdiar(t.dataset.cidade, t.dataset.regAdiar);
     if (t.dataset.regMapa !== undefined) return regVerNoMapa(t.dataset.regMapa);
+    if (t.hasAttribute('data-reg-todas')){
+      regEscutarZoom();
+      regTodas = !regTodas; regDestaque = null;
+      pendRender();
+      if (regTodas) pendEnquadrar();
+      const b = gav.querySelector('[data-reg-todas]'); if (b) b.focus(); return;
+    }
     if (t.dataset.regCidade !== undefined){
       const c = t.dataset.regCidade;
       if (regDestaque === c){ regDestaque = null; pendRender(); }
