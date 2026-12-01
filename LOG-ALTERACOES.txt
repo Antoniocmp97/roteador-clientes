@@ -8581,3 +8581,39 @@ PENDENTE / OBSERVADO
   acontece: a vizinha que se afasta deixa o ponteiro do mesmo lado do meio
   dela. É mudança de DOM, sem animação: igual no modo leve (0 animações).
 - Só na beta; o site principal (v8.37.0) continua com o traço.
+
+--------------------------------------------------------
+[30/11/2026] Beta 8.38.0-beta.10 — encaixar uma entrega direto na rota
+--------------------------------------------------------
+- Pedido do usuário: "enviar uma ou mais entregas que possam ser encaixadas
+  direto na rota, tirando da pendência e indo direto para a rota; desfeita a
+  rota (como o botão de limpar), volta ao padrão".
+- Botão âmbar "encaixar na rota" (seta) em cada entrega da gaveta: entra na
+  viagem do técnico aberto no lugar de MENOR DESVIO em linha reta (inserção
+  mais barata, contando saída da origem e a volta, se ligada), nunca no meio
+  das ★. Leva o tipo de serviço. Desfaz a rota traçada e pede para traçar.
+  Desfazer tira a parada de volta.
+- A entrega que está numa viagem SAI da lista da cidade e aparece em "Na
+  rota", agora com o nome de cada uma. Tirada da viagem (✕, "Zerar roteiro",
+  Desfazer) volta sozinha — "na rota de" continua calculado.
+- Testado: encaixe como 1ª parada (perto da origem); duas seguidas em lugares
+  diferentes (antes do Pátio e no fim); Desfazer; Zerar roteiro devolve as
+  duas; console sem erros.
+
+--------------------------------------------------------
+[30/11/2026] Beta 8.38.0-beta.11 — gaveta móvel e entrega arrastada até a rota
+--------------------------------------------------------
+- Pedido do usuário: "poder MOVER a aba de pendências, e mover as entregas
+  para a rota (testei pelo botão e deu certo, mas pensando em praticidade)".
+- Gaveta móvel: puxador no topo ao centro (como as janelas soltas). Posição
+  guardada (hg_gaveta_pos, {x, y, h}), presa dentro do mapa; duplo clique no
+  puxador volta ao canto. Solta da borda, o zoom do Leaflet volta ao canto e o
+  enquadramento deixa de descontar 380 px. Só em tela larga.
+- Arrastar até a rota: a alça ⋮⋮ da entrega funciona também em cima da Ordem
+  da viagem — o vão de encaixe abre entre as paradas e ela entra ali (na
+  divisa das ★, o cabeçalho "Demais" decide, como no arraste das paradas). A
+  fantasma passou a morar no corpo da página, porque a gaveta recortava o que
+  saía dela. pendEncaixar(id, posição, ★) — sem posição, o menor desvio.
+- Testado: gaveta 12 -> 262 px e mantida após redesenhar; duplo clique volta;
+  UNIDADE A solta entre a 1ª e a 2ª parada entrou como 2ª; Esc cancela sem
+  sobra; modo leve sem animação; console sem erros.

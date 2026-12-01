@@ -2328,7 +2328,7 @@ Ainda em aberto:
   junto" aprovadas. ⚠️ **IMPLEMENTAR FORA DO SITE ORIGINAL** — pedido dele:
   "não implemente nada lá ainda". O `index.html` publicado não recebe as
   regiões até ele liberar. ✅ **Construída em `beta/index.html`** (29/11,
-  `8.38.0-beta.9`, 30/11: selo BETA pulsante e perímetro da cidade ao clicar no nome, , "Ver todas as áreas", e a gaveta com vidro, ordem à mão por alça , mover entrega de cidade, e vão de encaixe ao arrastar entrega e parada), escolha dele entre beta publicada, ramo e arquivo local:
+  `8.38.0-beta.11`, 30/11: selo BETA pulsante e perímetro da cidade ao clicar no nome, , "Ver todas as áreas", e a gaveta com vidro, ordem à mão por alça , mover entrega de cidade, , vão de encaixe ao arrastar entrega e parada, , encaixar uma entrega direto na rota — pelo botão ou arrastando até a Ordem da viagem —, e gaveta móvel pelo puxador), escolha dele entre beta publicada, ramo e arquivo local:
   uma cópia do app servida em `…/roteador-clientes/beta/`, com selo **BETA**
   vermelho, `noindex`, e **memória separada** — um script no início do `<head>`
   desvia toda chave `hg_*` para `hgbeta_*`. ⚠️ Isso não é zelo: o localStorage é

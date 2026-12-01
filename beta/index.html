@@ -703,6 +703,18 @@
                    color-mix(in srgb, var(--panel) 94%, var(--map-bg)));
     }
   }
+  .gaveta-pend .gp-puxador{flex:none; height:14px; width:100%; border:none; background:none; padding:0; cursor:grab;
+               display:flex; align-items:center; justify-content:center; touch-action:none;}
+  .gaveta-pend .gp-puxador span{width:44px; height:4px; border-radius:2px; background:var(--line);}
+  .gaveta-pend .gp-puxador:hover span, .gaveta-pend .gp-puxador:focus-visible span{background:var(--amber);}
+  body.movendo-gaveta, body.movendo-gaveta *{cursor:grabbing !important; user-select:none;}
+  @media (max-width:760px){ .gaveta-pend .gp-puxador{display:none;} }
+  body.pend-solta.pend-aberta .leaflet-top.leaflet-left{left:0 !important;}
+  /* A entrega arrastada para FORA da gaveta (até a Ordem da viagem): a
+     fantasma mora no corpo da página, numa caixa sem o material da gaveta */
+  .gp-fantasma-caixa{position:fixed !important; z-index:3000; pointer-events:none; padding:0 !important; border:none !important;
+               background:none !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+               height:auto !important; bottom:auto !important; overflow:visible !important; display:block !important;}
   /* O zoom do Leaflet mora no canto que a gaveta cobre: ele anda junto */
   body.pend-aberta .leaflet-top.leaflet-left{left:364px;}
   .gaveta-pend .gp-tit{display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -756,11 +768,14 @@
   .gaveta-pend .gp-acao{background:none; border:1px solid var(--line); border-radius:6px; color:var(--muted); cursor:pointer;
                width:32px; height:32px; padding:0; display:flex; align-items:center; justify-content:center;}
   .gaveta-pend .gp-acao svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;}
+  .gaveta-pend .gp-acao.rota{color:var(--amber);}
+  .gaveta-pend .gp-acao.rota:hover{border-color:var(--amber); background:color-mix(in srgb, var(--amber) 12%, transparent);}
+  .gaveta-pend .gp-rota-nomes{display:block; color:var(--muted); font-size:10.5px; font-weight:400; margin-top:2px; line-height:1.35;}
   .gaveta-pend .gp-acao.ok:hover{color:var(--teal); border-color:var(--teal);}
   .gaveta-pend .gp-acao.tirar:hover{color:var(--danger); border-color:var(--danger);}
   /* ✓ e ✕ com 32px e 8px entre eles (v8.37.0; eram 26×24 colados a 2px, e o ✕
      é o que apaga), e 40px no toque, como os botões de ícone desde a v8.23.1 */
-  .gaveta-pend .gp-acoes{display:flex; gap:8px;}
+  .gaveta-pend .gp-acoes{display:flex; gap:6px;}
   /* Alça de arrastar (partes 2 e 3), o mesmo desenho e o mesmo âmbar
      translúcido da alça da Ordem da viagem */
   .gaveta-pend .gp-alca{width:22px; height:32px; margin-left:-6px; padding:0; border:none; border-radius:5px; background:none;
@@ -2875,7 +2890,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.9';
+const VERSAO = '8.38.0-beta.11';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5191,6 +5206,7 @@ var pendManualAberto = false;         // "Montar rotas à mão" (dobrado por pad
 var pendCfgAberta = false;            // configuração das regiões
 var cacheFechado = new Map();         // iso -> feriados 'fechado' daquele dia
 var SVG_PEND_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var SVG_PEND_ROTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h11M11 7l5 5-5 5"/><circle cx="19.5" cy="12" r="1.6"/></svg>';
 var SVG_PEND_ALCA = '<svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg>';
 var pendArrasto = null;               // {id, ...} enquanto uma pendência é arrastada
 var pendRenderAdiado = false;         // pedido de desenho que chegou no meio do arraste
@@ -5308,11 +5324,37 @@ function pendAtualizar(){
   }
   if (pendAberta) pendRender();
 }
+/* ---- Gaveta MÓVEL (beta.11, pedido do usuário: "poder MOVER a aba de
+   pendências") ----
+   Puxador no topo, ao centro, como o das janelas soltas. A posição fica
+   guardada (`hg_gaveta_pos`, {x, y} relativos ao mapa) e é presa dentro dele;
+   duplo clique no puxador devolve ao canto. Solta da borda, a gaveta deixa de
+   empurrar o zoom do Leaflet e deixa de descontar 380 px no enquadramento.
+   ⚠️ Só em tela larga: em tela estreita ela é a faixa de baixo. */
+var CHAVE_GAVETA_POS = 'hg_gaveta_pos';
+function pendPosGuardada(){ try{ return JSON.parse(localStorage.getItem(CHAVE_GAVETA_POS) || 'null'); }catch(e){ return null; } }
+function pendGavetaSolta(){ return !window.matchMedia('(max-width:760px)').matches && !!pendPosGuardada(); }
+function pendFolgaEsquerda(){
+  if (window.matchMedia('(max-width:760px)').matches) return 40;
+  return pendGavetaSolta() ? 40 : 380;
+}
+function pendAplicarPosicao(){
+  const gav = document.getElementById('gavetaPend'); if (!gav) return;
+  const pos = pendGavetaSolta() ? pendPosGuardada() : null;
+  document.body.classList.toggle('pend-solta', !!pos);
+  if (!pos){ ['left', 'top', 'bottom', 'height'].forEach(k => gav.style[k] = ''); return; }
+  const pai = gav.offsetParent || gav.parentNode, W = pai.clientWidth, H = pai.clientHeight;
+  const h = Math.min(H - 24, pos.h || (H - 24));
+  const x = Math.max(0, Math.min(pos.x, W - gav.offsetWidth)), y = Math.max(0, Math.min(pos.y, H - h));
+  gav.style.left = x + 'px'; gav.style.top = y + 'px'; gav.style.bottom = 'auto'; gav.style.height = h + 'px';
+}
+window.addEventListener('resize', () => { if (pendAberta) pendAplicarPosicao(); });
 function abrirPendencias(abrir){
   pendAberta = abrir;
   document.body.classList.toggle('pend-aberta', abrir);
   renderAbas();
   pendRender();
+  pendAplicarPosicao();
   // ⚠️ renderAbas() redesenha a aba e o foco caía no corpo da página; abrindo,
   // ele vai para a busca da gaveta (ou o fechar, sem base) — v8.37.0.
   if (abrir){
@@ -5326,7 +5368,7 @@ function abrirPendencias(abrir){
 function pendEnquadrar(){
   const pts = pendAbertas().map(x => [x.lat, x.lng]);
   if (!map || !pts.length) return;
-  const larg = window.matchMedia('(max-width:760px)').matches ? 40 : 380;
+  const larg = pendFolgaEsquerda();
   map.fitBounds(L.latLngBounds(pts), { paddingTopLeft:[larg, 40], paddingBottomRight:[40 + folgaDasColunas(), 40],
                                        maxZoom: 14, animate:false });
 }
@@ -5455,7 +5497,7 @@ function pendSugerir(k, lista, cidade){
   pendAvisoTexto = ''; pendAvisoAlerta = false;
   pendRender();
   if (pendEscopo && map && pts.length){
-    const larg = window.matchMedia('(max-width:760px)').matches ? 40 : 380;
+    const larg = pendFolgaEsquerda();
     map.fitBounds(L.latLngBounds(pts.map(x => [x.lat, x.lng])), { paddingTopLeft:[larg, 40], paddingBottomRight:[40 + folgaDasColunas(), 40], maxZoom: 15, animate:false });
   } else pendEnquadrar();
 }
@@ -5506,6 +5548,53 @@ function pendMandar(g, alvo){
   if (!livres.length && !clientes.length) return;
   [...pendGrupo].forEach(([k, v]) => { if (v === g) pendGrupo.delete(k); });
   pendMandarItens(livres, clientes, alvo);
+}
+/* Encaixar UMA entrega na viagem do técnico aberto (beta.10, pedido do
+   usuário: "enviar uma ou mais entregas que possam ser encaixadas direto na
+   rota"). Entra no lugar de MENOR DESVIO em linha reta — inserção mais barata:
+   para cada vão entre duas paradas (contando a saída da origem e, com
+   "voltar à origem", a volta), soma ida e volta até a entrega e tira o trecho
+   que ela substitui. Nunca entra no meio das ★: só a partir da última
+   prioritária. A rota traçada é desfeita (como em toda mudança de parada) e o
+   status pede para traçar de novo. Desfazer tira a parada de volta. */
+// `posicao` (opcional): índice escolhido pelo arraste até a Ordem da viagem.
+// Sem ele, o lugar de menor desvio. Solta entre as ★ (ou no fim delas, acima
+// de "Demais"), entra como ★ — a mesma regra do arraste das paradas (v3.8).
+function pendEncaixar(id, posicao, comoPrioritaria){
+  const x = pendLer().find(y => y.id === id); if (!x) return;
+  const indice = indicePorCoordenada();
+  const ponto = acharNaBase(indice, { lat: x.lat, lng: x.lng, id: x.pid, name: x.nome, cliente: x.cliente }) || novoPontoAvulso(x.lat, x.lng, x.nome);
+  const nova = Object.assign(copiaDaParada(ponto), { tipo: x.tipo || '' });
+  if (stops.some(sp => sp.id === nova.id)){ pendAviso(`${x.nome} já está na viagem de ${tecnicos[tecnicoAtivo].nome}.`, true); pendRender(); return; }
+  const km = (a, b) => Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 111 * Math.cos(a[0] * Math.PI / 180));
+  const P = s => [s.lat, s.lng], alvo = [x.lat, x.lng];
+  const voltar = document.getElementById('voltarOrigem').checked;
+  const primeira = stops.filter(sp => sp.prioritaria).length;      // as ★ são um prefixo
+  let melhor = stops.length, custo = Infinity;
+  for (let k = primeira; k <= stops.length; k++){
+    const antes = k > 0 ? P(stops[k - 1]) : originLatLng;
+    const depois = k < stops.length ? P(stops[k]) : (voltar ? originLatLng : null);
+    let c;
+    if (antes && depois) c = km(antes, alvo) + km(alvo, depois) - km(antes, depois);
+    else if (antes) c = km(antes, alvo);
+    else if (depois) c = km(alvo, depois);
+    else c = 0;
+    if (c < custo - 1e-9){ custo = c; melhor = k; }
+  }
+  if (Number.isInteger(posicao)){ melhor = Math.max(0, Math.min(posicao, stops.length)); nova.prioritaria = !!comoPrioritaria; }
+  const tec = tecnicoAtivo, nome = tecnicos[tec].nome;
+  pendMudar(`${x.nome} encaixada como parada ${melhor + 1} de ${nome}.`,
+    () => {
+      stops.splice(melhor, 0, nova);
+      reordenarPorPrioridade();
+      renderChecklist(); renderStopsList(); paradasMudaram();
+      setStatus(`${x.nome} entrou como parada ${melhor + 1} na viagem de ${nome}. Trace a rota de novo.`, true);
+    },
+    () => {
+      // devolve: tira a parada da viagem de quem a recebeu, esteja aberta ou não
+      if (tecnicoAtivo === tec){ stops = stops.filter(sp => sp.id !== nova.id); renderChecklist(); renderStopsList(); paradasMudaram(); }
+      else if (tecnicos[tec]) tecnicos[tec].stops = (tecnicos[tec].stops || []).filter(sp => sp.id !== nova.id);
+    });
 }
 // Também usada pelo "Montar rota" de uma região pronta
 function pendMandarItens(livres, clientes, alvo){
@@ -5637,7 +5726,7 @@ function regVerNoMapa(cidade){
   regDestaque = cidade;               // RF-11: perímetro da cidade + quadradinhos maiores
   pendDesenharNoMapa();
   const pts = r.todas.concat(...r.anexas.map(a => a.livres)).map(x => [x.lat, x.lng]);
-  const larg = window.matchMedia('(max-width:760px)').matches ? 40 : 380;
+  const larg = pendFolgaEsquerda();
   map.fitBounds(L.latLngBounds(pts), { paddingTopLeft:[larg, 40], paddingBottomRight:[40 + folgaDasColunas(), 40], maxZoom: 15, animate:false });
 }
 // Cidades que já tiveram pendência (abertas ou no histórico) e as configuradas
@@ -5700,7 +5789,8 @@ function pendRender(){
 
   // ---- na rota de cada técnico ----
   const porTec = tecnicos.map((t, i) => ({ t, i, n: abertas.filter(x => pendDono(x) === i).length })).filter(o => o.n);
-  const naRota = porTec.map(o => `<div class="gp-rota"><span>${pendMarcaCor(o.t.cor, `<b>${escaparHtml(o.t.nome)}</b>`)} · ${o.n} ${o.n === 1 ? 'entrega' : 'entregas'}</span>
+  const naRota = porTec.map(o => `<div class="gp-rota"><span>${pendMarcaCor(o.t.cor, `<b>${escaparHtml(o.t.nome)}</b>`)} · ${o.n} ${o.n === 1 ? 'entrega' : 'entregas'}
+        <small class="gp-rota-nomes">${abertas.filter(x => pendDono(x) === o.i).map(x => escaparHtml(x.nome)).join(' · ')}</small></span>
       <button class="gp-bt teal" type="button" data-pend-baixa-tec="${o.i}" title="Marca como entregues todas as pendências que estão na viagem de ${escaparHtml(o.t.nome)}">Dar baixa ${o.n === 1 ? 'nela' : `nas ${o.n}`}</button></div>`).join('');
 
   // ---- lista POR CIDADE (D14 · C2): prontas primeiro, acesas ----
@@ -5713,7 +5803,8 @@ function pendRender(){
         title="Arraste para mudar a ordem, ou para a lista de outra cidade. No teclado: setas ↑ ↓"
         aria-label="Mover ${escaparHtml(x.nome)} (setas para cima e para baixo)">${SVG_PEND_ALCA}</button>${idade(d)}
       <span class="nm">${escaparHtml(x.nome)} ${marca}${manual}<small>${escaparHtml(x.cliente)}${x.tipo ? ` · <span class="tipo">${escaparHtml(x.tipo)}</span>` : ''}</small></span>
-      <span class="gp-acoes"><button class="gp-acao ok" type="button" data-pend-ok="${x.id}" title="Entregue: dar baixa" aria-label="Dar baixa em ${escaparHtml(x.nome)}">${SVG_PEND_OK}</button>
+      <span class="gp-acoes"><button class="gp-acao rota" type="button" data-pend-rota="${x.id}" title="Encaixar na rota de ${escaparHtml(tecnicos[tecnicoAtivo].nome)}, no lugar que menos desvia" aria-label="Encaixar ${escaparHtml(x.nome)} na rota de ${escaparHtml(tecnicos[tecnicoAtivo].nome)}">${SVG_PEND_ROTA}</button>
+      <button class="gp-acao ok" type="button" data-pend-ok="${x.id}" title="Entregue: dar baixa" aria-label="Dar baixa em ${escaparHtml(x.nome)}">${SVG_PEND_OK}</button>
       <button class="gp-acao tirar" type="button" data-pend-x="${x.id}" title="Lançada por engano: tirar da lista" aria-label="Tirar ${escaparHtml(x.nome)} das pendências">${SVG_PEND_X}</button></span></div>`;
   };
   const cidadeHtml = r => {
@@ -5749,9 +5840,13 @@ function pendRender(){
           title="${regDestaque === r.cidade ? 'Apagar o perímetro desta cidade no mapa' : 'Mostrar no mapa a área desta cidade'}">${nomeC}</button> ${motivo}${fer ? ` <span class="motivo feriado" title="${escaparHtml(fer.t)}">feriado</span>` : ''}<small>${resumo.join(' · ')}</small></span>
         ${r.pronta ? `<button class="gp-bt amber sm" type="button" data-reg-montar="${escaparHtml(r.cidade)}" aria-expanded="${regAberta === r.cidade}">${regAberta === r.cidade ? 'Fechar' : 'Montar rota'}</button>` : ''}</div>
       ${anexasTxt}${escolha}
-      <div class="gp-lista">${r.todas.map(item).join('')}</div></div>`;
+      <div class="gp-lista">${r.todas.filter(x => pendDono(x) < 0).map(item).join('')}</div></div>`;
   };
-  const lista = regs.filter(r => r.todas.length).map(cidadeHtml).join('');
+  // ⚠️ beta.10: a entrega que está na viagem de alguém SAI da lista da cidade
+  // (pedido do usuário: "tirando da pendência e indo direto para a rota") e
+  // aparece em "Na rota". Tirada da viagem — ✕ na parada, "Zerar roteiro" ou
+  // Desfazer — ela volta sozinha, porque "na rota de" é calculado.
+  const lista = regs.filter(r => r.n).map(cidadeHtml).join('');
   const prontas = regs.filter(r => r.pronta).length;
 
   // ---- configuração (D18 · B, cartão por cidade principal) ----
@@ -5782,7 +5877,8 @@ function pendRender(){
 
   const temBase = clientPoints.length > 0;
   const topo = pendDesfazer[pendDesfazer.length - 1];
-  gav.innerHTML = `<div class="gp-rola">
+  gav.innerHTML = `<button type="button" class="gp-puxador" data-pend-puxador title="Arraste para mover a gaveta. Duplo clique: de volta ao canto" aria-label="Mover a gaveta de pendências"><span></span></button>
+  <div class="gp-rola">
     <div class="gp-tit"><span>Pendências <small>· ${abertas.length} em aberto${abertas.length - livresN ? ` · ${abertas.length - livresN} já numa rota` : ''}</small></span>
       <span class="gp-tit-acoes"><button class="gp-link" type="button" data-pend-cfg aria-expanded="${pendCfgAberta}">${pendCfgAberta ? 'Fechar configuração' : 'Configurar'}</button>
       <button class="gp-fechar" type="button" data-pend-fechar title="Fechar" aria-label="Fechar as pendências">${SVG_PEND_X}</button></span></div>
@@ -5978,6 +6074,7 @@ if (!modoCampoAtivo){
       const de = (principal && gav.querySelector(`[data-cfg-junto-add="${CSS.escape(principal)}"]`)) || gav.querySelector('[data-pend-cfg]');
       if (de) de.focus(); return;
     }
+    if (t.dataset.pendRota) return pendEncaixar(t.dataset.pendRota);
     if (t.dataset.pendOk) return pendEntregue(t.dataset.pendOk);
     if (t.dataset.pendX) return pendExcluir(t.dataset.pendX);
     if (t.dataset.pendBaixaTec !== undefined) return pendBaixaDoTecnico(+t.dataset.pendBaixaTec);
@@ -6092,6 +6189,32 @@ if (!modoCampoAtivo){
      leve). Estável na divisa: com o vão da mesma altura da linha, o vizinho
      que se afasta deixa o ponteiro do mesmo lado do meio dele. */
   gav.addEventListener('pointerdown', ev => {
+    const pux = ev.target.closest('[data-pend-puxador]');
+    if (!pux || ev.button > 0 || window.matchMedia('(max-width:760px)').matches) return;
+    ev.preventDefault();
+    const pai = gav.offsetParent || gav.parentNode, rp = pai.getBoundingClientRect(), rg = gav.getBoundingClientRect();
+    const dx = ev.clientX - rg.left, dy = ev.clientY - rg.top, h = rg.height;
+    try{ pux.setPointerCapture(ev.pointerId); }catch(e){}
+    document.body.classList.add('movendo-gaveta');
+    const mover = e => {
+      const x = Math.max(0, Math.min(e.clientX - rp.left - dx, pai.clientWidth - rg.width));
+      const y = Math.max(0, Math.min(e.clientY - rp.top - dy, pai.clientHeight - h));
+      gav.style.left = x + 'px'; gav.style.top = y + 'px'; gav.style.bottom = 'auto'; gav.style.height = h + 'px';
+      document.body.classList.add('pend-solta');
+    };
+    const fim = () => {
+      window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', fim); window.removeEventListener('pointercancel', fim);
+      document.body.classList.remove('movendo-gaveta');
+      if (gav.style.left){ try{ localStorage.setItem(CHAVE_GAVETA_POS, JSON.stringify({ x: parseFloat(gav.style.left), y: parseFloat(gav.style.top), h })); }catch(e){} }
+    };
+    window.addEventListener('pointermove', mover); window.addEventListener('pointerup', fim); window.addEventListener('pointercancel', fim);
+  });
+  gav.addEventListener('dblclick', ev => {
+    if (!ev.target.closest('[data-pend-puxador]')) return;
+    try{ localStorage.removeItem(CHAVE_GAVETA_POS); }catch(e){}
+    pendAplicarPosicao();
+  });
+  gav.addEventListener('pointerdown', ev => {
     const al = ev.target.closest('[data-pend-alca]');
     if (!al || ev.button > 0) return;
     ev.preventDefault();
@@ -6099,20 +6222,39 @@ if (!modoCampoAtivo){
     const rl = linha.getBoundingClientRect(), rg = gav.getBoundingClientRect();
     const vao = document.createElement('div');
     vao.className = 'gp-vao'; vao.style.height = rl.height + 'px';
-    const fantasma = linha.cloneNode(true);
-    fantasma.classList.add('arrastando', 'gp-fantasma');
-    fantasma.style.cssText = `position:absolute; left:${rl.left - rg.left}px; top:${rl.top - rg.top}px; width:${rl.width}px; pointer-events:none;`;
+    const fantasma = document.createElement('div');
+    fantasma.className = 'gaveta-pend gp-fantasma-caixa';
+    fantasma.style.cssText = `left:${rl.left}px; top:${rl.top}px; width:${rl.width}px;`;
+    const copia = linha.cloneNode(true); copia.classList.add('arrastando', 'gp-fantasma'); fantasma.appendChild(copia);
     linha.parentNode.insertBefore(vao, linha);
     linha.style.display = 'none';
-    gav.appendChild(fantasma);
-    pendArrasto = { id: al.dataset.pendAlca, linha, rola, vao, fantasma, y0: ev.clientY, top0: rl.top - rg.top, ponteiro: { x: ev.clientX, y: ev.clientY }, mexeu: false, ativo: true };
+    document.body.appendChild(fantasma);
+    const vaoRota = document.createElement('li');
+    vaoRota.className = 'vao-parada'; vaoRota.style.height = Math.max(40, rl.height - 8) + 'px';
+    pendArrasto = { id: al.dataset.pendAlca, linha, rola, vao, vaoRota, fantasma, y0: ev.clientY, x0: ev.clientX, top0: rl.top - rg.top, ponteiro: { x: ev.clientX, y: ev.clientY }, mexeu: false, ativo: true };
     try{ al.setPointerCapture(ev.pointerId); }catch(e){}
     const origem = linha.closest('.cid');
     const posicionar = () => {
       const a = pendArrasto; if (!a) return;
       const { x, y } = a.ponteiro;
-      a.fantasma.style.transform = `translateY(${y - a.y0}px)`;
+      a.fantasma.style.transform = `translate(${x - a.x0}px, ${y - a.y0}px)`;
       const el = document.elementFromPoint(x, y);
+      // Em cima da Ordem da viagem: o vão abre ENTRE AS PARADAS (beta.11)
+      const listaRota = el && el.closest('#stopsList');
+      if (listaRota){
+        gav.querySelectorAll('.cid.alvo-arrasto').forEach(c => c.classList.remove('alvo-arrasto'));
+        a.vao.style.display = 'none';
+        const linhas = [...listaRota.querySelectorAll('.stop-row')];
+        let ref = null;
+        for (const li of linhas){ const b = li.getBoundingClientRect(); if (y < b.top + b.height / 2){ ref = li; break; } }
+        // na divisa das ★, o cabeçalho "Demais" decide, como no arraste das paradas
+        const cab = listaRota.querySelector('.stop-grupo[data-bloco="demais"]');
+        if (ref && cab && ref.previousElementSibling === cab){ const bc = cab.getBoundingClientRect(); if (y < bc.top + bc.height / 2) ref = cab; }
+        if (ref){ if (a.vaoRota.nextElementSibling !== ref) listaRota.insertBefore(a.vaoRota, ref); }
+        else if (a.vaoRota.parentNode !== listaRota || a.vaoRota.nextElementSibling) listaRota.appendChild(a.vaoRota);
+        return;
+      }
+      a.vaoRota.remove(); a.vao.style.display = '';
       const cid = el && el.closest('.cid[data-cidade]');
       gav.querySelectorAll('.cid.alvo-arrasto').forEach(c => c.classList.remove('alvo-arrasto'));
       if (!cid || !gav.contains(cid)) return;
@@ -6147,6 +6289,24 @@ if (!modoCampoAtivo){
       window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', solta);
       window.removeEventListener('pointercancel', cancela); document.removeEventListener('keydown', tecla, true);
       gav.querySelectorAll('.cid.alvo-arrasto').forEach(c => c.classList.remove('alvo-arrasto'));
+      // Solta na Ordem da viagem: entra na viagem naquela posição
+      if (a.vaoRota.parentNode){
+        const listaRota = a.vaoRota.parentNode;
+        let pos = 0, ehPrior = false, prior = stops.filter(sp => sp.prioritaria).length;
+        for (const el of listaRota.children){
+          if (el === a.vaoRota) break;
+          if (el.classList.contains('stop-row')) pos++;
+          if (el.matches('.stop-grupo[data-bloco="demais"]')) ehPrior = false;
+        }
+        ehPrior = prior > 0 && pos < prior + (listaRota.querySelector('.stop-grupo[data-bloco="demais"]') && a.vaoRota.nextElementSibling && a.vaoRota.nextElementSibling.matches('.stop-grupo[data-bloco="demais"]') ? 1 : 0);
+        if (pos < prior) ehPrior = true;
+        a.vaoRota.remove(); a.vao.remove(); a.fantasma.remove(); a.linha.style.display = '';
+        pendArrasto = null; pendRenderAdiado = false;
+        if (ok) pendEncaixar(a.id, pos, ehPrior);
+        else pendRender();
+        return;
+      }
+      a.vaoRota.remove();
       // onde o vão está é onde ela cai
       const cid = a.vao.closest('.cid[data-cidade]');
       let antesEl = a.vao.nextElementSibling;
