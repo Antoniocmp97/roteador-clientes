@@ -770,7 +770,9 @@
   .gaveta-pend .gp-item.arrastando{background:var(--panel-2); outline:1px solid var(--amber); outline-offset:-1px; border-radius:8px;
                box-shadow:0 6px 18px var(--sombra); position:relative; z-index:2; opacity:.95;}
   .gaveta-pend .gp-item.arrastando .gp-alca{cursor:grabbing; color:var(--amber);}
-  .gaveta-pend .gp-vao{height:0; border-top:2px solid var(--amber); margin:-1px 0; position:relative;}
+  .gaveta-pend .gp-vao{box-sizing:border-box; border:2px dashed var(--amber); border-radius:8px; margin:2px 0;
+               background:color-mix(in srgb, var(--amber) 7%, transparent);}
+  .gaveta-pend .gp-fantasma{z-index:20; margin:0;}
   .gaveta-pend .cid.alvo-arrasto > .cid-cab .cn{outline:2px dashed var(--amber); outline-offset:3px; border-radius:4px;}
   .gaveta-pend .mov{font-size:10.5px; font-weight:600; color:var(--teal); border:1px dashed var(--teal); border-radius:999px; padding:0 6px;}
   @media (pointer:coarse){ .gaveta-pend .gp-alca{width:32px; height:40px;} }
@@ -1536,8 +1538,10 @@
   .stop-row.arrastando{position:relative; z-index:5;
                        background:var(--panel-2); border:1px solid var(--amber);
                        border-radius:7px; box-shadow:0 6px 18px var(--sombra);}
-  .indicador-soltar{position:absolute; left:2px; right:2px; height:2px; border-radius:1px;
-                    background:var(--amber); pointer-events:none; list-style:none; z-index:6;}
+  /* O vão de encaixe (beta.9): espaço tracejado do tamanho da parada, onde
+     ela vai cair. Substituiu o traço âmbar de 2px (.indicador-soltar). */
+  .vao-parada{list-style:none; box-sizing:border-box; border:2px dashed var(--amber); border-radius:7px; margin:2px 0;
+              background:color-mix(in srgb, var(--amber) 7%, transparent); pointer-events:none; flex:none;}
   body.arrastando-parada, body.arrastando-parada *{cursor:grabbing !important;}
   body.arrastando-parada{user-select:none; -webkit-user-select:none;}
   /* min-width de 88px: rede de segurança para o nome nunca ser espremido a ponto
@@ -2871,7 +2875,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.8';
+const VERSAO = '8.38.0-beta.9';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -6080,44 +6084,78 @@ if (!modoCampoAtivo){
     pendSinalNaAba();
     const al = gav.querySelector(`[data-pend-alca="${CSS.escape(id)}"]`); if (al && !mudouCidade) al.focus({ preventScroll: true });
   }
+  /* ⚠️ beta.9 (pedido do usuário: "efeito de preview ao soltar, para ter a
+     sensação de saber onde será encaixado"): VÃO DE ENCAIXE, como nos módulos.
+     A linha sai da lista e vira uma "fantasma" que segue o ponteiro; no lugar
+     onde ela cai abre-se um espaço tracejado DO TAMANHO DELA, e os vizinhos se
+     afastam de verdade (é o DOM que muda, não uma animação — igual no modo
+     leve). Estável na divisa: com o vão da mesma altura da linha, o vizinho
+     que se afasta deixa o ponteiro do mesmo lado do meio dele. */
   gav.addEventListener('pointerdown', ev => {
     const al = ev.target.closest('[data-pend-alca]');
     if (!al || ev.button > 0) return;
     ev.preventDefault();
     const linha = al.closest('.gp-item'), rola = gav.querySelector('.gp-rola');
-    pendArrasto = { id: al.dataset.pendAlca, linha, rola, y0: ev.clientY, s0: rola.scrollTop, vao: document.createElement('div'), alvo: null, mexeu: false };
-    pendArrasto.vao.className = 'gp-vao';
-    linha.classList.add('arrastando');
-    al.setPointerCapture(ev.pointerId);
+    const rl = linha.getBoundingClientRect(), rg = gav.getBoundingClientRect();
+    const vao = document.createElement('div');
+    vao.className = 'gp-vao'; vao.style.height = rl.height + 'px';
+    const fantasma = linha.cloneNode(true);
+    fantasma.classList.add('arrastando', 'gp-fantasma');
+    fantasma.style.cssText = `position:absolute; left:${rl.left - rg.left}px; top:${rl.top - rg.top}px; width:${rl.width}px; pointer-events:none;`;
+    linha.parentNode.insertBefore(vao, linha);
+    linha.style.display = 'none';
+    gav.appendChild(fantasma);
+    pendArrasto = { id: al.dataset.pendAlca, linha, rola, vao, fantasma, y0: ev.clientY, top0: rl.top - rg.top, ponteiro: { x: ev.clientX, y: ev.clientY }, mexeu: false, ativo: true };
+    try{ al.setPointerCapture(ev.pointerId); }catch(e){}
+    const origem = linha.closest('.cid');
+    const posicionar = () => {
+      const a = pendArrasto; if (!a) return;
+      const { x, y } = a.ponteiro;
+      a.fantasma.style.transform = `translateY(${y - a.y0}px)`;
+      const el = document.elementFromPoint(x, y);
+      const cid = el && el.closest('.cid[data-cidade]');
+      gav.querySelectorAll('.cid.alvo-arrasto').forEach(c => c.classList.remove('alvo-arrasto'));
+      if (!cid || !gav.contains(cid)) return;
+      // "Cidade ainda não identificada" não é destino para quem vem de outra
+      if (!cid.dataset.cidade && cid !== origem) return;
+      if (cid !== origem) cid.classList.add('alvo-arrasto');
+      const lista = cid.querySelector('.gp-lista');
+      const itens = [...lista.children].filter(i => i.classList.contains('gp-item') && i.style.display !== 'none');
+      let antes = null;
+      for (const it of itens){ const b = it.getBoundingClientRect(); if (y < b.top + b.height / 2){ antes = it; break; } }
+      if (antes){ if (a.vao.nextElementSibling !== antes) lista.insertBefore(a.vao, antes); }
+      else if (a.vao.parentNode !== lista || a.vao.nextElementSibling) lista.appendChild(a.vao);
+    };
+    // rolagem automática perto das bordas, contínua (anda com o ponteiro parado)
+    const rolar = () => {
+      const a = pendArrasto; if (!a || !a.ativo) return;
+      const rb = a.rola.getBoundingClientRect(), y = a.ponteiro.y;
+      const d = y < rb.top + 36 ? -Math.min(12, Math.ceil((rb.top + 36 - y) / 3)) : y > rb.bottom - 36 ? Math.min(12, Math.ceil((y - rb.bottom + 36) / 3)) : 0;
+      if (d){ const antes = a.rola.scrollTop; a.rola.scrollTop += d; if (a.rola.scrollTop !== antes) posicionar(); }
+      requestAnimationFrame(rolar);
+    };
+    requestAnimationFrame(rolar);
     const mover = e => {
       const a = pendArrasto; if (!a) return;
-      // rola a gaveta perto das bordas
-      const rb = a.rola.getBoundingClientRect();
-      if (e.clientY < rb.top + 36) a.rola.scrollTop -= 10; else if (e.clientY > rb.bottom - 36) a.rola.scrollTop += 10;
-      // ⚠️ soma o quanto a gaveta rolou desde o começo, senão a linha descola do ponteiro
-      const dy = e.clientY - a.y0 + (a.rola.scrollTop - a.s0);
+      a.ponteiro = { x: e.clientX, y: e.clientY };
       if (Math.abs(e.clientY - a.y0) > 3) a.mexeu = true;
-      a.linha.style.transform = `translateY(${dy}px)`;
-      a.linha.style.visibility = 'hidden';                    // para o elementFromPoint ver o que está embaixo
-      const alvo = pendAlvoArrasto(e.clientY, e.clientX);
-      a.linha.style.visibility = '';
-      gav.querySelectorAll('.cid.alvo-arrasto').forEach(c => c.classList.remove('alvo-arrasto'));
-      a.alvo = alvo;
-      if (!alvo){ a.vao.remove(); return; }
-      if (alvo.cid !== a.linha.closest('.cid')) alvo.cid.classList.add('alvo-arrasto');
-      if (alvo.antes) alvo.lista.insertBefore(a.vao, alvo.antes); else alvo.lista.appendChild(a.vao);
+      posicionar();
     };
     const fim = ok => {
       const a = pendArrasto; if (!a) return;
+      a.ativo = false;
       window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', solta);
       window.removeEventListener('pointercancel', cancela); document.removeEventListener('keydown', tecla, true);
-      a.vao.remove(); a.linha.classList.remove('arrastando'); a.linha.style.transform = '';
       gav.querySelectorAll('.cid.alvo-arrasto').forEach(c => c.classList.remove('alvo-arrasto'));
+      // onde o vão está é onde ela cai
+      const cid = a.vao.closest('.cid[data-cidade]');
+      let antesEl = a.vao.nextElementSibling;
+      while (antesEl && !(antesEl.classList.contains('gp-item') && antesEl !== a.linha)) antesEl = antesEl.nextElementSibling;
+      const destino = cid ? cid.dataset.cidade : null, antesId = antesEl ? antesEl.dataset.id : null;
+      a.vao.remove(); a.fantasma.remove(); a.linha.style.display = '';
       pendArrasto = null;
-      if (ok && a.mexeu && a.alvo){
-        const antesId = a.alvo.antes ? a.alvo.antes.dataset.id : null;
-        pendMoverPara(a.id, a.alvo.cid.dataset.cidade, antesId);
-      } else if (pendRenderAdiado){ pendRenderAdiado = false; pendRender(); }
+      if (ok && a.mexeu && cid) pendMoverPara(a.id, destino, antesId);
+      else if (pendRenderAdiado){ pendRenderAdiado = false; pendRender(); }
       pendRenderAdiado = false;
     };
     const solta = () => fim(true), cancela = () => fim(false);
@@ -7984,11 +8022,23 @@ function iniciarArraste(ev, indice, linha){
     return ponteiroY < r.top + r.height / 2;
   };
 
+  /* ⚠️ beta.9 — VÃO DE ENCAIXE no lugar do traço âmbar (pedido do usuário:
+     "efeito de preview ao soltar, para ter a sensação de saber onde será
+     encaixado"). A linha sai do fluxo (absoluta, seguindo o ponteiro) e um vão
+     tracejado DA ALTURA DELA abre onde ela vai cair: as outras paradas se
+     afastam de verdade. A v3.8 evitava mexer nas outras porque as posições
+     de referência mudariam e a linha "pularia" na divisa; com o vão da MESMA
+     altura isso não acontece — a vizinha que se afasta deixa o ponteiro do
+     mesmo lado do meio dela. É DOM, não animação: igual no modo leve. */
+  const altura = linha.offsetHeight, topo0 = linha.offsetTop, largura = linha.offsetWidth;
+  const indicador = document.createElement('li');          // o vão (o nome ficou)
+  indicador.className = 'vao-parada';
+  indicador.style.height = altura + 'px';
+  lista.insertBefore(indicador, linha);
   linha.classList.add('arrastando');
+  linha.style.position = 'absolute'; linha.style.top = topo0 + 'px'; linha.style.left = linha.offsetLeft + 'px';
+  linha.style.width = largura + 'px';
   document.body.classList.add('arrastando-parada');
-  const indicador = document.createElement('li');
-  indicador.className = 'indicador-soltar';
-  lista.appendChild(indicador);
 
   const atualizar = () => {
     // A linha acompanha o ponteiro, compensando a rolagem automática da lista
@@ -7998,20 +8048,13 @@ function iniciarArraste(ev, indice, linha){
       const r = el.getBoundingClientRect();
       return r.top + r.height / 2 < ponteiroY;
     }).length;
-
-    let y;
-    if (slot === p && cabDemais && haPrioridade){
-      // Na divisa, o traço fica do lado do cabeçalho "Demais" que corresponde
-      // ao destino: acima dele = entra no fim das ★; abaixo = começo das demais.
-      y = prioridadeNoSlot(slot) ? cabDemais.offsetTop - 4
-                                 : cabDemais.offsetTop + cabDemais.offsetHeight + 2;
-    } else if (slot < linhasOutras.length){
-      y = linhasOutras[slot].offsetTop - 4;
-    } else {
-      const ultima = linhasOutras[linhasOutras.length - 1];
-      y = ultima.offsetTop + ultima.offsetHeight + 2;
-    }
-    indicador.style.top = Math.max(0, y) + 'px';
+    // O vão vai para o lugar do destino. Na divisa, do lado do cabeçalho
+    // "Demais" que corresponde a ele: acima = fim das ★; abaixo = começo das demais.
+    let ref;
+    if (slot === p && cabDemais && haPrioridade) ref = prioridadeNoSlot(slot) ? cabDemais : linhasOutras[slot] || null;
+    else ref = slot < linhasOutras.length ? linhasOutras[slot] : null;
+    if (ref){ if (indicador.nextElementSibling !== ref) lista.insertBefore(indicador, ref); }
+    else if (indicador.nextElementSibling && indicador.nextElementSibling !== linha) lista.appendChild(indicador);
   };
 
   // Rolagem automática: segurando perto da borda de cima/baixo da lista, ela
@@ -8046,7 +8089,7 @@ function iniciarArraste(ev, indice, linha){
     document.removeEventListener('keydown', teclado);
     indicador.remove();
     linha.classList.remove('arrastando');
-    linha.style.transform = '';
+    linha.style.transform = ''; linha.style.position = ''; linha.style.top = ''; linha.style.left = ''; linha.style.width = '';
     document.body.classList.remove('arrastando-parada');
     if (!aplicar) return;
 

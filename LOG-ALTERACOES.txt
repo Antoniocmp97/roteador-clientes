@@ -8562,3 +8562,22 @@ PENDENTE / OBSERVADO
 - Observados, em aberto: pendência movida não volta à cidade real se aquela
   lista ficou vazia (só pelo Desfazer da sessão); mudança de ordem não é
   anunciada ao leitor de tela; âmbar no tema claro (ponto 2 do layout).
+
+--------------------------------------------------------
+[30/11/2026] Beta 8.38.0-beta.9 — vão de encaixe ao arrastar entrega e parada
+--------------------------------------------------------
+- Pedido do usuário: "efeito de preview ao soltar a entrega ou até mesmo
+  parada na rota, para ter a sensação de saber onde será encaixado".
+- Gaveta: a linha sai da lista e vira fantasma que segue o ponteiro; no
+  destino abre um espaço tracejado âmbar DO TAMANHO DELA (57 px medido) e os
+  vizinhos se afastam. Vale também ao levar para outra cidade. Rolagem
+  automática agora contínua (anda com o ponteiro parado perto da borda).
+- Ordem da viagem: o traço âmbar de 2px (.indicador-soltar) virou o mesmo vão
+  (.vao-parada). A linha fica absoluta seguindo o ponteiro. Na divisa das
+  prioritárias o vão fica antes ou depois do cabeçalho "Demais", como o traço
+  ficava — testado: soltar acima de "Demais" vira ★.
+- ⚠️ A v3.8 não mexia nas outras paradas durante o arraste para a linha não
+  "pular" na divisa entre duas. Com o vão da MESMA altura da linha isso não
+  acontece: a vizinha que se afasta deixa o ponteiro do mesmo lado do meio
+  dela. É mudança de DOM, sem animação: igual no modo leve (0 animações).
+- Só na beta; o site principal (v8.37.0) continua com o traço.
