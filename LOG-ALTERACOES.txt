@@ -8674,3 +8674,21 @@ PENDENTE / OBSERVADO
   texto; modo leve sem animação; console sem erros.
 - Anotado para o futuro (pedido do usuário): alargar a gaveta, deixar "mais
   fluido".
+
+--------------------------------------------------------
+[01/12/2026] Consumo de tokens — CLAUDE.md enxuto e testador no sonnet
+--------------------------------------------------------
+- Pergunta do usuário: o uso saltou de 15% para 55% ao rodar os agentes.
+  Causa: cada agente começa do zero e lê arquivos enormes (beta/index.html
+  ~600 KB, CLAUDE.md 230 KB) — 210 a 340 mil tokens por agente por rodada.
+- Ajuste 3: o agente testador passa a rodar no modelo sonnet (`model: sonnet`
+  no .claude/agents/testador.md); o de usabilidade continua no padrão
+  (trabalho de julgamento).
+- Ajuste 4: o CLAUDE.md (230 KB, carregado em toda sessão e por todo agente)
+  foi movido SEM ALTERAÇÃO para MEMORIA-DO-PROJETO.md (conferido por diff), e
+  o CLAUDE.md virou um resumo de 8,4 KB (regras, lições transversais, estado,
+  frentes abertas, onde procurar). Os dois agentes passam a consultar a
+  memória por busca, nunca inteira. README e MAPA-DO-CODIGO apontam para os
+  dois arquivos.
+- Combinado também: agentes só nos marcos, um de cada vez; ajustes pequenos
+  testados na própria sessão.

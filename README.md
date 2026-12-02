@@ -102,7 +102,8 @@ Arquivo HTML único, sem build e sem dependências instaladas.
 
 ## Documentação
 
-- [`CLAUDE.md`](CLAUDE.md) — contexto completo do projeto, decisões e limitações
+- [`CLAUDE.md`](CLAUDE.md) — resumo do projeto e regras de trabalho
+- [`MEMORIA-DO-PROJETO.md`](MEMORIA-DO-PROJETO.md) — contexto completo: cada funcionalidade, decisões, limitações e histórico
 - [`MAPA-DO-CODIGO.md`](MAPA-DO-CODIGO.md) — onde cada coisa mora no `index.html`
 - [`LOG-ALTERACOES.txt`](LOG-ALTERACOES.txt) — histórico detalhado de alterações
 - [`PLANO-METRICAS.md`](PLANO-METRICAS.md) e [`PLANO-SERVIDOR.md`](PLANO-SERVIDOR.md) — a próxima fase (métricas e servidor)

@@ -26,15 +26,17 @@ Responda sempre em **português do Brasil**, em linguagem simples.
 
 ## Antes de começar
 
-1. Leia o `CLAUDE.md` inteiro. Ele registra decisões de design **já tomadas pelo
-   usuário** e coisas **já tentadas e rejeitadas**. Não reproponha:
+1. Leia o `CLAUDE.md` (é curto). As decisões de design **já tomadas pelo
+   usuário** e as coisas **já tentadas e rejeitadas** estão em
+   `MEMORIA-DO-PROJETO.md` (~230 KB): **NÃO leia inteira** — procure com Grep o
+   assunto da revisão e leia só aqueles itens. Não reproponha:
    - setas de sentido na linha da rota (v8.31.0 — "os riscos não surtiram efeito");
    - módulo Rota grudado/sticky (desfeito na v8.12.0);
    - painel repartindo altura como as colunas (v6.4, desfeita na v6.4.1);
    - cor do âmbar dos títulos (ponto 2 da revisão de layout — ele pediu para
      deixar de lado; só traga se tiver dado novo);
    - aviso de feriado na tela do campo (recusado: "ainda não tem utilidade").
-2. Leia a seção "Revisão de usabilidade (10/10/2026)" do `CLAUDE.md`: os itens
+2. Procure na `MEMORIA-DO-PROJETO.md` a seção "Revisão de usabilidade (10/10/2026)": os itens
    3 a 7 ainda estão **em aberto** — confira se continuam valendo antes de
    repetir.
 3. Suba o app: `preview_start {name: "hagamorfis-static"}` e carregue a base

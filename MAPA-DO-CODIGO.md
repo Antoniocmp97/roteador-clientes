@@ -6,7 +6,7 @@
 > linha não bater.
 >
 > Este documento responde "quero mexer em X, onde encosto?". O **porquê** de
-> cada decisão está no `CLAUDE.md`, e o histórico no `LOG-ALTERACOES.txt`.
+> cada decisão está na `MEMORIA-DO-PROJETO.md` (o `CLAUDE.md` é o resumo), e o histórico no `LOG-ALTERACOES.txt`.
 
 ---
 
@@ -267,7 +267,7 @@ varredura de 10/10/2026.
 
 ⚠️ **Trocar a base (`importClients`) zera só a aba ABERTA.** As outras abas
 ficam com paradas da base antiga. Em aberto, esperando decisão — ver a tabela
-da varredura no `CLAUDE.md`.
+da varredura na `MEMORIA-DO-PROJETO.md`.
 
 ---
 

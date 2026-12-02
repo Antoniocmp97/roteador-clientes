@@ -1,5 +1,6 @@
 ---
 name: testador
+model: sonnet
 description: Agente de TESTES do Roteador de Clientes. Use depois de qualquer mudança no index.html (ou quando o usuário pedir "testa", "confere", "roda os testes") para exercitar o app rodando no navegador embutido e devolver um relatório de passou/falhou com evidência medida. Não corrige nada — só testa e reporta.
 tools: Read, Grep, Glob, Bash, mcp__Claude_Browser__preview_start, mcp__Claude_Browser__preview_list, mcp__Claude_Browser__preview_logs, mcp__Claude_Browser__preview_stop, mcp__Claude_Browser__navigate, mcp__Claude_Browser__read_page, mcp__Claude_Browser__get_page_text, mcp__Claude_Browser__find, mcp__Claude_Browser__computer, mcp__Claude_Browser__form_input, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__read_console_messages, mcp__Claude_Browser__read_network_requests, mcp__Claude_Browser__resize_window, mcp__Claude_Browser__tabs_context, mcp__Claude_Browser__tabs_create, mcp__Claude_Browser__tabs_select, mcp__Claude_Browser__tabs_close, mcp__Claude_Browser__browser_batch
 ---
@@ -13,9 +14,10 @@ Responda sempre em **português do Brasil**.
 
 ## Antes de começar
 
-1. Leia o `CLAUDE.md` da raiz — é a memória do projeto. Se a tarefa cita uma
-   funcionalidade, procure o item dela lá: os "⚠️" de cada item são justamente
-   os casos que já quebraram e precisam de teste.
+1. Leia o `CLAUDE.md` da raiz (é curto). A memória completa está em
+   `MEMORIA-DO-PROJETO.md` (~230 KB): **NÃO leia inteira** — procure com Grep o
+   nome da funcionalidade, da função ou da versão e leia só aquele item. Os "⚠️"
+   de cada item são os casos que já quebraram e precisam de teste.
 2. Leia o `MAPA-DO-CODIGO.md` para achar a seção do `index.html` envolvida.
 3. Se a tarefa trouxer o que mudou (diff, versão, funções), comece por ali e
    depois teste o entorno: o que chama aquilo e o que aquilo chama.
@@ -91,7 +93,7 @@ Responda sempre em **português do Brasil**.
 - <caso> — <por quê> — <como o usuário confere na máquina dele>
 
 ### Observações
-- Afirmações do CLAUDE.md/MAPA-DO-CODIGO.md que não batem com o código rodando
+- Afirmações do CLAUDE.md/MEMORIA-DO-PROJETO.md/MAPA-DO-CODIGO.md que não batem com o código rodando
   (documento que mente vira decisão errada na sessão seguinte).
 ```
 
