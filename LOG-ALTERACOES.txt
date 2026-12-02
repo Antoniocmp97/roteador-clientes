@@ -8824,3 +8824,14 @@ PENDENTE / OBSERVADO
   círculo em Forquilhinha = 4, 0 animações); console limpo. Numa 1ª rodada o
   "−" deu lista vazia uma vez; três repetições (com e sem o zoom da área
   antiga) deram o certo — não reproduzido.
+
+--------------------------------------------------------
+[02/12/2026] Beta 8.38.0-beta.21 — barra de desenho só depois do "+ Desenhar"
+--------------------------------------------------------
+- Pedido do usuário: a barra de ferramentas da área aparece somente ao apertar
+  "+ Desenhar" (antes ficava sempre visível com a gaveta aberta). Some ao
+  soltar a ferramenta: Esc, clicar na ferramenta ativa, clicar de novo no
+  "Desenhando…" ou fechar a gaveta. Trocar de ferramenta mantém a barra.
+- Testado: gaveta aberta sem barra; "+ Desenhar" mostra; trocar de ferramenta
+  mantém; Esc, clique na ativa, chip de novo e fechar a gaveta escondem;
+  reabrir a gaveta não traz a barra; modo leve igual; console limpo.

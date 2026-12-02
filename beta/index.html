@@ -655,7 +655,7 @@
   /* Área desenhada (beta.15) — barra de ferramentas estilo Paint (beta.20) */
   .ctl-area-barra{display:none; flex-direction:column; gap:3px; padding:3px; border-radius:8px; border:2px solid rgba(0,0,0,.2);
                   background:var(--panel); background-clip:padding-box;}
-  body.pend-aberta .ctl-area-barra{display:flex;}
+  body.pend-aberta .ctl-area-barra.aberta{display:flex;}   /* só depois do "+ Desenhar" (beta.21) */
   .ctl-area{width:30px; height:30px; border-radius:6px; border:1px solid transparent; background:none; color:var(--text);
             cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; font:700 16px/1 Inter, sans-serif;}
   .ctl-area svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;}
@@ -2950,7 +2950,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.20';
+const VERSAO = '8.38.0-beta.21';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5878,6 +5878,8 @@ function areaCriarControle(){
 function areaAtualizarBarra(){
   if (!areaControle) return;
   const d = areaControle.getContainer();
+  // beta.21 (pedido do usuário): a barra só aparece depois do "+ Desenhar" — some ao soltar a ferramenta (Esc, clicar nela de novo, fechar a gaveta)
+  d.classList.toggle('aberta', !!areaFerr);
   d.querySelectorAll('[data-ferr]').forEach(b => { const on = b.dataset.ferr === areaFerr; b.classList.toggle('ligado', on); b.setAttribute('aria-pressed', String(on)); });
   const op = d.querySelector('[data-op]');
   op.textContent = areaOp === '+' ? '+' : '−'; op.classList.toggle('tirar', areaOp === '-');
