@@ -665,6 +665,13 @@
   .ctl-area.ctl-op.tirar{color:var(--danger); border-color:var(--danger);}
   .ctl-area:disabled{opacity:.35; cursor:default; color:var(--text);}
   .ctl-area[data-area-desf]{margin-top:4px;}
+  /* barra móvel (beta.22): puxador no topo, como o da gaveta */
+  .ctl-area-barra.movida{position:absolute; margin:0;}
+  .ctl-area-puxador{height:12px; width:100%; border:none; background:none; padding:0; cursor:grab; touch-action:none;
+                    display:flex; align-items:center; justify-content:center;}
+  .ctl-area-puxador span{width:18px; height:4px; border-radius:2px; background:var(--muted);}
+  .ctl-area-puxador:hover span, .ctl-area-puxador:focus-visible span{background:var(--amber);}
+  body.movendo-barra-area, body.movendo-barra-area *{cursor:grabbing !important; user-select:none;}
   .leaflet-container.desenhando-area{cursor:crosshair;}
   .leaflet-container.area-arraste{touch-action:none;}
   .area-ajuda{position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:1200; background:var(--panel);
@@ -2950,7 +2957,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.21';
+const VERSAO = '8.38.0-beta.22';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5781,6 +5788,12 @@ var areaDesenhando = false;           // = ferramenta escolhida (a gaveta usa)
 var areaPts = [], areaArr = null, areaTemp = null, areaControle = null;
 var areaUltFerr = (function(){ try{ const f = localStorage.getItem(CHAVE_AREA_FERR); return AREA_FERRS.includes(f) ? f : 'ret'; }catch(e){ return 'ret'; } })();
 var AREA_COR = { '+': '#F2A93C', '-': '#E5605A' };
+/* Barra MÓVEL (beta.22, pedido do usuário: "torne a aba de opção móvel"):
+   arrasta pelo puxador do topo; duplo clique (ou Home) volta ao canto; setas
+   movem 10 px. Posição em px a partir do canto do mapa, em `hg_area_barra_pos`,
+   sempre presa dentro do mapa (também ao redimensionar). ⚠️ Sem transição. */
+var CHAVE_AREA_BARRA = 'hg_area_barra_pos';
+var areaBarraPos = (function(){ try{ const v = JSON.parse(localStorage.getItem(CHAVE_AREA_BARRA) || 'null'); return v && isFinite(v.x) && isFinite(v.y) ? v : null; }catch(e){ return null; } })();
 
 function areaNormal(a){
   if (!a) return null;
@@ -5844,13 +5857,15 @@ function areaCriarControle(){
     const d = L.DomUtil.create('div', 'ctl-area-barra');
     d.setAttribute('role', 'toolbar'); d.setAttribute('aria-label', 'Ferramentas de desenhar área');
     const bt = (attr, nome, ico) => `<button type="button" class="ctl-area" ${attr} title="${nome}" aria-label="${nome}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg></button>`;
-    d.innerHTML = AREA_FERRS.map(f => bt(`data-ferr="${f}" aria-pressed="false"`, AREA_NOMES[f], AREA_ICONES[f])).join('')
+    d.innerHTML = `<button type="button" class="ctl-area-puxador" data-area-puxador title="Arraste para mover a barra. Duplo clique: de volta ao canto" aria-label="Mover a barra de desenho (setas movem; Home volta ao canto)"><span></span></button>`
+      + AREA_FERRS.map(f => bt(`data-ferr="${f}" aria-pressed="false"`, AREA_NOMES[f], AREA_ICONES[f])).join('')
       + `<button type="button" class="ctl-area ctl-op" data-op title="A próxima forma SOMA à área (clique para TIRAR um pedaço)" aria-label="Somar ou tirar">+</button>`
       + bt('data-area-desf', 'Desfazer a última forma', AREA_ICONES.desf)
       + bt('data-area-zerar', 'Limpar a área desenhada', AREA_ICONES.limpar);
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    areaBarraArrastavel(d);
     d.addEventListener('click', ev => {
-      const b = ev.target.closest('button'); if (!b) return;
+      const b = ev.target.closest('button'); if (!b || b.hasAttribute('data-area-puxador')) return;
       if (b.dataset.ferr) return areaFerr === b.dataset.ferr ? areaCancelar() : areaComecar(b.dataset.ferr);
       if (b.hasAttribute('data-op')){ areaOp = areaOp === '+' ? '-' : '+'; areaCancelarForma(); return areaAtualizarBarra(); }
       if (b.hasAttribute('data-area-desf')) return areaDesfazerForma();
@@ -5880,6 +5895,7 @@ function areaAtualizarBarra(){
   const d = areaControle.getContainer();
   // beta.21 (pedido do usuário): a barra só aparece depois do "+ Desenhar" — some ao soltar a ferramenta (Esc, clicar nela de novo, fechar a gaveta)
   d.classList.toggle('aberta', !!areaFerr);
+  if (areaFerr) areaBarraAplicar();
   d.querySelectorAll('[data-ferr]').forEach(b => { const on = b.dataset.ferr === areaFerr; b.classList.toggle('ligado', on); b.setAttribute('aria-pressed', String(on)); });
   const op = d.querySelector('[data-op]');
   op.textContent = areaOp === '+' ? '+' : '−'; op.classList.toggle('tirar', areaOp === '-');
@@ -5887,6 +5903,56 @@ function areaAtualizarBarra(){
   const tem = !!(areaAtiva && areaAtiva.formas.length);
   d.querySelector('[data-area-desf]').disabled = !tem;
   d.querySelector('[data-area-zerar]').disabled = !tem;
+}
+function areaBarraAplicar(){
+  if (!areaControle) return;
+  const d = areaControle.getContainer();
+  if (!areaBarraPos){ d.classList.remove('movida'); d.style.left = d.style.top = ''; return; }
+  const m = map.getContainer().getBoundingClientRect();
+  const w = d.offsetWidth || 44, h = d.offsetHeight || 300;
+  const x = Math.max(4, Math.min(areaBarraPos.x, m.width - w - 4));
+  const y = Math.max(4, Math.min(areaBarraPos.y, m.height - h - 4));
+  // ⚠️ O "left"/"top" da barra conta a partir do CANTO do Leaflet, que o app
+  // desloca (folga da gaveta) — não do mapa. Converte descontando esse canto.
+  const c = d.parentElement.getBoundingClientRect();
+  d.classList.add('movida'); d.style.left = (x - (c.left - m.left)) + 'px'; d.style.top = (y - (c.top - m.top)) + 'px';
+}
+function areaBarraGuardar(){ try{ if (areaBarraPos) localStorage.setItem(CHAVE_AREA_BARRA, JSON.stringify(areaBarraPos)); else localStorage.removeItem(CHAVE_AREA_BARRA); }catch(e){} }
+function areaBarraArrastavel(d){
+  const pux = d.querySelector('[data-area-puxador]');
+  let ini = null;
+  pux.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const m = map.getContainer().getBoundingClientRect(), r = d.getBoundingClientRect();
+    ini = { id: ev.pointerId, dx: ev.clientX - r.left, dy: ev.clientY - r.top, m };
+    try{ pux.setPointerCapture(ev.pointerId); }catch(e){}
+    document.body.classList.add('movendo-barra-area');
+  });
+  pux.addEventListener('pointermove', ev => {
+    if (!ini || ev.pointerId !== ini.id) return;
+    areaBarraPos = { x: Math.round(ev.clientX - ini.m.left - ini.dx), y: Math.round(ev.clientY - ini.m.top - ini.dy) };
+    areaBarraAplicar();
+  });
+  const solta = ev => {
+    if (!ini || ev.pointerId !== ini.id) return;
+    ini = null; document.body.classList.remove('movendo-barra-area');
+    try{ pux.releasePointerCapture(ev.pointerId); }catch(e){}
+    if (areaBarraPos){ const r = d.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(); areaBarraPos = { x: Math.round(r.left - m.left), y: Math.round(r.top - m.top) }; }
+    areaBarraGuardar();
+  };
+  pux.addEventListener('pointerup', solta); pux.addEventListener('pointercancel', solta);
+  pux.addEventListener('dblclick', ev => { ev.preventDefault(); ev.stopPropagation(); areaBarraPos = null; areaBarraAplicar(); areaBarraGuardar(); });
+  pux.addEventListener('keydown', ev => {
+    const passo = { ArrowLeft:[-10,0], ArrowRight:[10,0], ArrowUp:[0,-10], ArrowDown:[0,10] }[ev.key];
+    if (ev.key === 'Home'){ ev.preventDefault(); areaBarraPos = null; areaBarraAplicar(); areaBarraGuardar(); return; }
+    if (!passo) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const r = d.getBoundingClientRect(), m = map.getContainer().getBoundingClientRect();
+    areaBarraPos = { x: Math.round(r.left - m.left) + passo[0], y: Math.round(r.top - m.top) + passo[1] };
+    areaBarraAplicar(); areaBarraGuardar();
+  });
+  window.addEventListener('resize', () => { if (areaFerr) areaBarraAplicar(); });
 }
 function areaAjuda(mostrar){
   let a = document.getElementById('areaAjuda');

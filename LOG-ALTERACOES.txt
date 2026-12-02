@@ -8835,3 +8835,20 @@ PENDENTE / OBSERVADO
 - Testado: gaveta aberta sem barra; "+ Desenhar" mostra; trocar de ferramenta
   mantém; Esc, clique na ativa, chip de novo e fechar a gaveta escondem;
   reabrir a gaveta não traz a barra; modo leve igual; console limpo.
+
+--------------------------------------------------------
+[02/12/2026] Beta 8.38.0-beta.22 — barra de desenho móvel
+--------------------------------------------------------
+- Pedido do usuário: "torne a aba de opção móvel". Puxador no topo da barra,
+  igual ao da gaveta: arrasta para qualquer lugar do mapa (sempre presa dentro
+  dele, também ao redimensionar); duplo clique ou Home volta ao canto; setas
+  movem 10 px. Posição lembrada em hg_area_barra_pos (volta ao mesmo lugar ao
+  apertar "+ Desenhar" de novo e depois de recarregar).
+- Corrigido no teste: a posição era contada a partir do mapa, mas o canto do
+  Leaflet é deslocado pelo app (folga da gaveta) — a barra saía do mapa e as
+  setas pulavam. Agora desconta o canto.
+- Testado: arrasto de 200/100 px anda exatamente 200/100; mapa parado; presa
+  dentro do mapa (canto 4/4 px); seta 10 px; Home e duplo clique voltam ao
+  canto; Esc + "+ Desenhar" volta no mesmo lugar; posição sobrevive ao
+  recarregar; ferramentas funcionam com a barra movida; modo leve (−100/50 px
+  exatos, 0 animações); console limpo.
