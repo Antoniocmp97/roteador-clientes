@@ -8776,3 +8776,51 @@ PENDENTE / OBSERVADO
   lá é o "+ Desenhar" da própria gaveta; a faixa de ajuda do desenho cobre o
   cabeçalho da gaveta enquanto se desenha. O "N em aberto" do cabeçalho só
   baixa na baixa (Mandar não é entrega).
+
+--------------------------------------------------------
+[01/12/2026] Beta 8.38.0-beta.19 — área à MÃO LIVRE
+--------------------------------------------------------
+- Pedido do usuário, por curiosidade, depois da simulação de precisão (área
+  redonda, milhares de entregas sorteadas): mão livre no mouse ~2–3,5% do lado
+  errado, no dedo ~6–8,5%; cantos: 8 cantos ~10%, 16 cantos ~3%.
+- Na faixa de ajuda do desenho, seletor "Cantos | Mão livre" (lembrado em
+  hg_area_modo). Mão livre: segura e contorna; ao soltar, fecha sozinho. O mapa
+  não arrasta durante o desenho (o arraste é o traço); zoom continua. O traço
+  é simplificado a 2 px (120 pontos do teste viraram 26). Toque curto (< 40 px
+  de traço) não vira área. Funciona com mouse, dedo e caneta (pointer events).
+- Corrigido durante o teste: o seletor era recriado no próprio clique e o
+  clique vazava para o mapa como um canto a mais.
+- Testado: círculo à mão pegou as 3 de Criciúma-centro; mapa não andou durante
+  o traço; arraste volta ao terminar e no Esc; trocar de forma recomeça o
+  desenho; cantos continuam iguais (3 cantos → área de 3 pontos); modo leve
+  ligado (3 dentro, 0 animações); console limpo. Toque real no celular não
+  testável aqui.
+
+--------------------------------------------------------
+[01/12/2026] Beta 8.38.0-beta.20 — ferramentas de área estilo Paint (opção B)
+--------------------------------------------------------
+- Retorno do usuário sobre a beta.19 (não publicada): "é preciso ir
+  selecionando muitas vezes; pensei em algo mais natural, lembrando o Paint",
+  e formas geométricas que se encaixem. Comparação:
+  COMPARACAO-FERRAMENTAS-AREA.html (fora do repo). Escolha: B; a C (alças para
+  ajustar a forma depois) fica para o futuro.
+- Barra fixa no mapa (só com a gaveta aberta): Lápis, Retângulo, Círculo,
+  Cantos, +/− (a próxima forma soma ou tira), ↶ (desfaz a última forma),
+  ✕ (limpa, com Desfazer na gaveta). A ferramenta fica escolhida: desenha
+  várias vezes sem reescolher. Esc cancela a forma em andamento; Esc de novo
+  (ou clicar na ferramenta) solta. Lápis/retângulo/círculo usam o arraste (o
+  mapa não arrasta com eles); Cantos deixa o mapa arrastar.
+- Área = conjunto de formas: dentro se cai numa "+" e em nenhuma "−". Ímã de
+  10 px: canto de retângulo/"Cantos" perto de borda ou canto já desenhado gruda
+  (encaixe exato). Área salva que muda ganha "Salvar alterações".
+- hg_areas passa a v:2 ({nome, formas}); a área antiga ({nome, pts}) continua
+  abrindo. hg_area_modo (beta.19) sai; entra hg_area_ferr (última ferramenta,
+  usada pelo "+ Desenhar" da gaveta).
+- Testado (1366×768): área antiga abre (3); retângulo pega 3 e a ferramenta
+  continua; 2º retângulo começando 6 px fora grudou na borda do 1º (mesmo
+  valor); círculo "−" tirou só a MATRIZ; ↶ desfaz; ✕ limpa e desabilita ↶/✕;
+  lápis pega 3 (100 pontos → 9); clique na barra não vira canto; Esc 1 e 2;
+  salvar → mudar → "Salvar alterações" (2 formas, v:2); modo leve (retângulo +
+  círculo em Forquilhinha = 4, 0 animações); console limpo. Numa 1ª rodada o
+  "−" deu lista vazia uma vez; três repetições (com e sem o zoom da área
+  antiga) deram o certo — não reproduzido.

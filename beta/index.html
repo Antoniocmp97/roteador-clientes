@@ -652,16 +652,25 @@
   .gaveta-pend .chip-add{height:28px; border-radius:999px; border:1px dashed var(--line); background:none; color:var(--muted); padding:0 8px; font:inherit; font-size:11.5px;}
   /* O sinal de cidade pronta na aba */
   .aba.aba-pend{position:relative;}
-  /* Área desenhada (beta.15) */
-  .ctl-area{display:none; width:34px; height:34px; border-radius:6px; border:2px solid rgba(0,0,0,.2); background:var(--panel);
-            color:var(--text); cursor:pointer; align-items:center; justify-content:center; padding:0; background-clip:padding-box;}
-  body.pend-aberta .ctl-area{display:flex;}
+  /* Área desenhada (beta.15) — barra de ferramentas estilo Paint (beta.20) */
+  .ctl-area-barra{display:none; flex-direction:column; gap:3px; padding:3px; border-radius:8px; border:2px solid rgba(0,0,0,.2);
+                  background:var(--panel); background-clip:padding-box;}
+  body.pend-aberta .ctl-area-barra{display:flex;}
+  .ctl-area{width:30px; height:30px; border-radius:6px; border:1px solid transparent; background:none; color:var(--text);
+            cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; font:700 16px/1 Inter, sans-serif;}
   .ctl-area svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;}
-  .ctl-area:hover, .ctl-area.ligado{color:var(--amber); border-color:var(--amber);}
+  .ctl-area:hover{color:var(--amber);}
+  .ctl-area.ligado{background:var(--amber); color:#0C1418;}
+  .ctl-area.ctl-op{border-color:var(--line); color:var(--amber);}
+  .ctl-area.ctl-op.tirar{color:var(--danger); border-color:var(--danger);}
+  .ctl-area:disabled{opacity:.35; cursor:default; color:var(--text);}
+  .ctl-area[data-area-desf]{margin-top:4px;}
   .leaflet-container.desenhando-area{cursor:crosshair;}
+  .leaflet-container.area-arraste{touch-action:none;}
   .area-ajuda{position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:1200; background:var(--panel);
               border:1px solid var(--amber); border-radius:8px; padding:7px 12px; font-size:12.5px; color:var(--text); max-width:90%;}
   .area-ajuda b{color:var(--amber);}
+  .area-ajuda b.tira{color:var(--danger);}
   .area-vert{width:10px; height:10px; border-radius:50%; background:#F2A93C; border:2px solid #0C1418;}
   .area-vert.primeiro{width:14px; height:14px; background:#fff;}
   .gaveta-pend .gp-areas{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
@@ -673,7 +682,7 @@
   .gaveta-pend .gp-faixa-area{border:1px dashed var(--amber); border-radius:8px; padding:7px 10px; font-size:12px;
                display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;}
   .gaveta-pend .gp-link.amber{color:var(--amber);}
-  @media (pointer:coarse){ .gaveta-pend .gp-chip{height:40px;} .ctl-area{width:44px; height:44px;} }
+  @media (pointer:coarse){ .gaveta-pend .gp-chip{height:40px;} .ctl-area{width:42px; height:42px;} }
   .pin-pend.destaque{transform:scale(1.35);}
   .gaveta-pend .cid-nome{background:none; border:none; padding:2px 0; margin:0; font:inherit; color:inherit; cursor:pointer;
                text-align:left; text-decoration:underline dotted; text-underline-offset:3px; min-height:28px;}
@@ -2941,7 +2950,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.18';
+const VERSAO = '8.38.0-beta.20';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5749,105 +5758,300 @@ function pendMandarItens(livres, clientes, alvo){
    principal; sozinha, só pela espera. Sem município conhecido: só pela espera. */
 /* ---- ÁREA DESENHADA (beta.15, pedido do usuário: "desenhar de forma manual a
    região que o técnico atuará, e todas as pendências que o desenho pegar
-   aparecem como sugestão"; forma B da COMPARACAO-AREAS.html) ----
-   Decisões dele: desenha CLICANDO OS CANTOS; salva com nome se quiser, ou usa
-   uma vez; sugere SÓ as pendências; ferramenta À PARTE das regiões por cidade
-   (as cidades continuam avisando como sempre).
-   Botão ✎ no mapa, abaixo do zoom (só com a gaveta aberta). Desenhando: cada
-   clique é um canto; clicar no primeiro ponto (ou duplo clique) fecha; Esc
-   cancela. Com a área ativa, a gaveta mostra SÓ as entregas de dentro, com a
-   faixa "Mostrando só … · Ver todas" e o "Mandar N" para um técnico.
-   Áreas salvas em `hg_areas` ({v:1, itens:[{nome, pts:[[lat,lng]…]}]}).
-   ⚠️ Sem animação nenhuma: igual no modo leve. */
-var CHAVE_AREAS = 'hg_areas';
-var areaAtiva = null;                 // {nome|null, pts} — só na sessão
-var areaDesenhando = false, areaPts = [], areaTemp = null, areaControle = null;
-function areasLer(){ try{ const d = JSON.parse(localStorage.getItem(CHAVE_AREAS) || 'null'); return (d && Array.isArray(d.itens)) ? d.itens : []; }catch(e){ return []; } }
-function areasSalvar(itens){ try{ localStorage.setItem(CHAVE_AREAS, JSON.stringify({ v:1, itens })); }catch(e){} }
-function dentroDaArea(x, area){
-  const poly = (area || areaAtiva) && (area || areaAtiva).pts; if (!poly) return false;
-  let c = false;
+   aparecem como sugestão") — FERRAMENTAS ESTILO PAINT (beta.20, opção B da
+   COMPARACAO-FERRAMENTAS-AREA.html; a opção C, alças para ajustar, ficou para
+   depois a pedido dele) ----
+   Barra fixa no mapa, abaixo do zoom (só com a gaveta aberta): Lápis (mão
+   livre), Retângulo (arrasta canto a canto), Círculo (arrasta do centro para
+   fora), Cantos (clica os cantos; fecha no 1º ponto ou duplo clique),
+   +/− (a próxima forma SOMA ou TIRA), ↶ (desfaz a última forma), ✕ (limpa).
+   A ferramenta FICA ESCOLHIDA, como no Paint: desenha quantas vezes quiser;
+   clicar nela de novo (ou Esc sem forma em andamento) solta. Esc com forma em
+   andamento cancela só aquela forma.
+   A área é um CONJUNTO de formas: a entrega está dentro se cai em alguma "+" e
+   em nenhuma "−". ÍMÃ: canto de retângulo e de "Cantos" a menos de 10 px de
+   uma borda ou canto já desenhado gruda nele — assim as peças se ENCAIXAM.
+   Salva em `hg_areas` ({v:2, itens:[{nome, formas:[…]}]}); a área antiga
+   ({nome, pts}) é lida como uma forma só. ⚠️ Sem animação (modo leve). */
+var CHAVE_AREAS = 'hg_areas', CHAVE_AREA_FERR = 'hg_area_ferr';
+var AREA_FERRS = ['lapis', 'ret', 'circ', 'cantos'];
+var areaAtiva = null;                 // {nome|null, formas:[…], mudou} — só na sessão
+var areaFerr = null, areaOp = '+';    // ferramenta escolhida (null = mapa normal)
+var areaDesenhando = false;           // = ferramenta escolhida (a gaveta usa)
+var areaPts = [], areaArr = null, areaTemp = null, areaControle = null;
+var areaUltFerr = (function(){ try{ const f = localStorage.getItem(CHAVE_AREA_FERR); return AREA_FERRS.includes(f) ? f : 'ret'; }catch(e){ return 'ret'; } })();
+var AREA_COR = { '+': '#F2A93C', '-': '#E5605A' };
+
+function areaNormal(a){
+  if (!a) return null;
+  const formas = Array.isArray(a.formas) ? a.formas : (Array.isArray(a.pts) ? [{ tipo:'poli', op:'+', pts:a.pts }] : []);
+  return { nome: a.nome || null, formas: JSON.parse(JSON.stringify(formas)) };
+}
+function areasLer(){ try{ const d = JSON.parse(localStorage.getItem(CHAVE_AREAS) || 'null'); return (d && Array.isArray(d.itens)) ? d.itens.map(areaNormal) : []; }catch(e){ return []; } }
+function areasSalvar(itens){ try{ localStorage.setItem(CHAVE_AREAS, JSON.stringify({ v:2, itens: itens.map(a => ({ nome:a.nome, formas:a.formas })) })); }catch(e){} }
+function formaContem(f, x){
+  if (f.tipo === 'ret'){ const [sl, wl, nl, el] = f.b; return x.lat >= sl && x.lat <= nl && x.lng >= wl && x.lng <= el; }
+  if (f.tipo === 'circ') return L.latLng(f.c[0], f.c[1]).distanceTo(L.latLng(x.lat, x.lng)) <= f.r;
+  const poly = f.pts; let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++){
     const [yi, xi] = poly[i], [yj, xj] = poly[j];
     if (((yi > x.lat) !== (yj > x.lat)) && (x.lng < (xj - xi) * (x.lat - yi) / (yj - yi) + xi)) c = !c;
   }
   return c;
 }
+function dentroDaArea(x, area){
+  const a = area || areaAtiva; if (!a || !a.formas || !a.formas.length) return false;
+  let dentro = false;
+  for (const f of a.formas) if (f.op !== '-' && formaContem(f, x)){ dentro = true; break; }
+  return dentro && !a.formas.some(f => f.op === '-' && formaContem(f, x));
+}
+function areaLimites(a){
+  const b = L.latLngBounds([]);
+  (a.formas || []).filter(f => f.op !== '-').forEach(f => {
+    if (f.tipo === 'ret') b.extend([[f.b[0], f.b[1]], [f.b[2], f.b[3]]]);
+    else if (f.tipo === 'circ') b.extend(L.latLng(f.c[0], f.c[1]).toBounds(f.r * 2));
+    else f.pts.forEach(q => b.extend(q));
+  });
+  return b;
+}
+function areaCamadaForma(f, temp){
+  const cor = AREA_COR[f.op === '-' ? '-' : '+'];
+  const o = { color:cor, weight:2, opacity:.95, fillColor:cor, fillOpacity: f.op === '-' ? .14 : .08, interactive:false,
+              dashArray: (f.op === '-' || temp) ? '5 5' : null };
+  if (f.tipo === 'ret') return L.rectangle([[f.b[0], f.b[1]], [f.b[2], f.b[3]]], o);
+  if (f.tipo === 'circ') return L.circle(f.c, Object.assign({ radius: f.r }, o));
+  return L.polygon(f.pts, o);
+}
+// usado por pendDesenharNoMapa
+function areaDesenharFormas(camada){
+  if (!areaAtiva) return;
+  areaAtiva.formas.forEach(f => camada.addLayer(areaCamadaForma(f)));
+}
+
+/* ---------- barra de ferramentas ---------- */
+var AREA_ICONES = {
+  lapis:  '<path d="M4 20l1-5L15 5l4 4L9 19z"/><path d="M13 7l4 4"/>',
+  ret:    '<rect x="4" y="6" width="16" height="12" rx="1"/>',
+  circ:   '<circle cx="12" cy="12" r="8"/>',
+  cantos: '<path d="M5 18l3-11 9 3 2 8z"/><circle cx="5" cy="18" r="1.6"/><circle cx="8" cy="7" r="1.6"/><circle cx="17" cy="10" r="1.6"/><circle cx="19" cy="18" r="1.6"/>',
+  desf:   '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+  limpar: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+var AREA_NOMES = { lapis:'Lápis (mão livre)', ret:'Retângulo', circ:'Círculo', cantos:'Cantos' };
 function areaCriarControle(){
   if (areaControle || !map) return;
   const Ctl = L.Control.extend({ options:{ position:'topleft' }, onAdd(){
-    const b = L.DomUtil.create('button', 'ctl-area');
-    b.type = 'button'; b.title = 'Desenhar uma área no mapa: as entregas de dentro aparecem como sugestão';
-    b.setAttribute('aria-label', 'Desenhar uma área no mapa');
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L15 5l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
-    L.DomEvent.disableClickPropagation(b);
-    L.DomEvent.on(b, 'click', () => areaDesenhando ? areaCancelar() : areaComecar());
-    return b;
+    const d = L.DomUtil.create('div', 'ctl-area-barra');
+    d.setAttribute('role', 'toolbar'); d.setAttribute('aria-label', 'Ferramentas de desenhar área');
+    const bt = (attr, nome, ico) => `<button type="button" class="ctl-area" ${attr} title="${nome}" aria-label="${nome}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg></button>`;
+    d.innerHTML = AREA_FERRS.map(f => bt(`data-ferr="${f}" aria-pressed="false"`, AREA_NOMES[f], AREA_ICONES[f])).join('')
+      + `<button type="button" class="ctl-area ctl-op" data-op title="A próxima forma SOMA à área (clique para TIRAR um pedaço)" aria-label="Somar ou tirar">+</button>`
+      + bt('data-area-desf', 'Desfazer a última forma', AREA_ICONES.desf)
+      + bt('data-area-zerar', 'Limpar a área desenhada', AREA_ICONES.limpar);
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    d.addEventListener('click', ev => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.ferr) return areaFerr === b.dataset.ferr ? areaCancelar() : areaComecar(b.dataset.ferr);
+      if (b.hasAttribute('data-op')){ areaOp = areaOp === '+' ? '-' : '+'; areaCancelarForma(); return areaAtualizarBarra(); }
+      if (b.hasAttribute('data-area-desf')) return areaDesfazerForma();
+      if (b.hasAttribute('data-area-zerar')) return areaZerar();
+    });
+    return d;
   }});
   areaControle = new Ctl(); areaControle.addTo(map);
-  map.on('click', e => { if (areaDesenhando) areaClique(e.latlng); });
-  map.on('dblclick', () => { if (areaDesenhando) areaFechar(); });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && areaDesenhando){ ev.preventDefault(); ev.stopPropagation(); areaCancelar(); } }, true);
+  map.on('click', e => { if (areaFerr === 'cantos') areaClique(e.latlng); });
+  map.on('dblclick', () => { if (areaFerr === 'cantos') areaFecharCantos(); });
+  const cont = map.getContainer();
+  cont.addEventListener('pointerdown', areaArrInicio);
+  cont.addEventListener('pointermove', areaArrMove);
+  cont.addEventListener('pointerup', areaArrFim);
+  cont.addEventListener('pointercancel', () => { if (areaArr){ areaArr = null; areaDesenharTemp(); } });
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || !areaFerr) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (areaArr || areaPts.length) areaCancelarForma(); else areaCancelar();
+  }, true);
+  areaAtualizarBarra();
+}
+// ⚠️ Atualiza os botões NO LUGAR (nunca recria): botão recriado no próprio
+// clique sai do documento e o clique vaza para o mapa (lição da beta.19).
+function areaAtualizarBarra(){
+  if (!areaControle) return;
+  const d = areaControle.getContainer();
+  d.querySelectorAll('[data-ferr]').forEach(b => { const on = b.dataset.ferr === areaFerr; b.classList.toggle('ligado', on); b.setAttribute('aria-pressed', String(on)); });
+  const op = d.querySelector('[data-op]');
+  op.textContent = areaOp === '+' ? '+' : '−'; op.classList.toggle('tirar', areaOp === '-');
+  op.title = areaOp === '+' ? 'A próxima forma SOMA à área (clique para TIRAR um pedaço)' : 'A próxima forma TIRA um pedaço da área (clique para voltar a somar)';
+  const tem = !!(areaAtiva && areaAtiva.formas.length);
+  d.querySelector('[data-area-desf]').disabled = !tem;
+  d.querySelector('[data-area-zerar]').disabled = !tem;
 }
 function areaAjuda(mostrar){
   let a = document.getElementById('areaAjuda');
   if (!a){ a = document.createElement('div'); a.id = 'areaAjuda'; a.className = 'area-ajuda'; a.setAttribute('role', 'status');
-    a.innerHTML = '<b>Desenhando a área:</b> clique nos cantos · clique no <b>primeiro ponto</b> (ou duplo clique) para fechar · <b>Esc</b> cancela';
-    map.getContainer().appendChild(a); }
-  a.hidden = !mostrar;
+    L.DomEvent.disableClickPropagation(a); map.getContainer().appendChild(a); }
+  if (mostrar && areaFerr){
+    const como = { lapis:'segure e contorne; solte para fechar', ret:'arraste de um canto ao outro', circ:'arraste do centro para fora',
+                   cantos:'clique nos cantos; feche no <b>1º ponto</b> ou com duplo clique' }[areaFerr];
+    a.innerHTML = `<b>${AREA_NOMES[areaFerr]}</b> · ${como} · ${areaOp === '+' ? '<b>soma</b> à área' : '<b class="tira">tira</b> da área'} · <b>Esc</b> solta a ferramenta`;
+  }
+  a.hidden = !(mostrar && areaFerr);
 }
-function areaComecar(){
-  areaDesenhando = true; areaPts = []; areaAtiva = null;
+function areaComecar(ferr){
+  ferr = AREA_FERRS.includes(ferr) ? ferr : areaUltFerr;
+  areaFerr = ferr; areaDesenhando = true; areaUltFerr = ferr;
+  try{ localStorage.setItem(CHAVE_AREA_FERR, ferr); }catch(e){}
+  areaPts = []; areaArr = null;
   map.doubleClickZoom.disable();
-  map.getContainer().classList.add('desenhando-area');
-  if (areaControle) areaControle.getContainer().classList.add('ligado');
-  areaAjuda(true); areaDesenharTemp(); pendRender();
+  const cont = map.getContainer();
+  cont.classList.add('desenhando-area');
+  // Lápis, retângulo e círculo usam o ARRASTE: o mapa não arrasta enquanto isso
+  // (zoom pela roda e pelos botões continua). Em "Cantos" o mapa arrasta normal.
+  const arrasta = ferr !== 'cantos';
+  cont.classList.toggle('area-arraste', arrasta);
+  if (map.dragging){ if (arrasta) map.dragging.disable(); else map.dragging.enable(); }
+  areaDesenharTemp(); areaAtualizarBarra(); areaAjuda(true); pendRender();
 }
 function areaParar(){
-  areaDesenhando = false;
+  areaFerr = null; areaDesenhando = false; areaPts = []; areaArr = null;
+  if (!map) return;
   map.doubleClickZoom.enable();
-  map.getContainer().classList.remove('desenhando-area');
-  if (areaControle) areaControle.getContainer().classList.remove('ligado');
+  map.getContainer().classList.remove('desenhando-area', 'area-arraste');
+  if (map.dragging) map.dragging.enable();
   areaAjuda(false);
   if (areaTemp){ map.removeLayer(areaTemp); areaTemp = null; }
+  areaAtualizarBarra();
 }
 function areaCancelar(){ areaParar(); pendRender(); }
-function areaClique(ll){
-  if (areaPts.length >= 3){
-    const p0 = map.latLngToContainerPoint(areaPts[0]), pe = map.latLngToContainerPoint(ll);
-    if (p0.distanceTo(pe) < 14) return areaFechar();
+function areaCancelarForma(){ areaPts = []; areaArr = null; areaDesenharTemp(); areaAjuda(true); }
+
+/* ÍMÃ: gruda o ponto (em px de tela) na borda/canto mais perto já desenhado */
+function areaIma(pt){
+  if (!areaAtiva) return pt;
+  const xs = [], ys = [];
+  const add = (lat, lng) => { const q = map.latLngToContainerPoint([lat, lng]); xs.push(q.x); ys.push(q.y); };
+  areaAtiva.formas.forEach(f => {
+    if (f.tipo === 'ret'){ add(f.b[0], f.b[1]); add(f.b[2], f.b[3]); }
+    else if (f.tipo === 'poli' && f.pts.length <= 40) f.pts.forEach(q => add(q[0], q[1]));
+  });
+  const perto = (v, lista) => { let m = null, dm = 10; lista.forEach(c => { const d = Math.abs(c - v); if (d < dm){ dm = d; m = c; } }); return m === null ? v : m; };
+  return L.point(perto(pt.x, xs), perto(pt.y, ys));
+}
+function areaPonto(ev, ima){
+  const r = map.getContainer().getBoundingClientRect();
+  let pt = L.point(ev.clientX - r.left, ev.clientY - r.top);
+  if (ima) pt = areaIma(pt);
+  return pt;
+}
+function areaArrInicio(ev){
+  if (!areaFerr || areaFerr === 'cantos' || ev.button > 0) return;
+  if (ev.target.closest('.leaflet-control, #areaAjuda, .gaveta-pend')) return;
+  ev.preventDefault();
+  try{ map.getContainer().setPointerCapture(ev.pointerId); }catch(e){}
+  const pt = areaPonto(ev, areaFerr === 'ret');
+  areaArr = { id: ev.pointerId, a: pt, b: pt, ultimo: pt, pts: [pt] };
+  areaDesenharTemp();
+}
+function areaArrMove(ev){
+  if (!areaArr || ev.pointerId !== areaArr.id) return;
+  const pt = areaPonto(ev, areaFerr === 'ret');
+  if (areaFerr === 'lapis'){
+    if (pt.distanceTo(areaArr.ultimo) < 4) return;          // 1 ponto a cada 4 px
+    areaArr.ultimo = pt; areaArr.pts.push(pt);
   }
-  areaPts.push([ll.lat, ll.lng]); areaDesenharTemp();
+  areaArr.b = pt; areaDesenharTemp();
+}
+function areaArrFim(ev){
+  if (!areaArr || ev.pointerId !== areaArr.id) return;
+  const arr = areaArr; areaArr = null;
+  try{ map.getContainer().releasePointerCapture(ev.pointerId); }catch(e){}
+  const ll = q => { const l = map.containerPointToLatLng(q); return [l.lat, l.lng]; };
+  let forma = null;
+  if (areaFerr === 'ret'){
+    if (Math.abs(arr.a.x - arr.b.x) >= 8 && Math.abs(arr.a.y - arr.b.y) >= 8){
+      const p1 = ll(arr.a), p2 = ll(arr.b);
+      forma = { tipo:'ret', b:[Math.min(p1[0], p2[0]), Math.min(p1[1], p2[1]), Math.max(p1[0], p2[0]), Math.max(p1[1], p2[1])] };
+    }
+  } else if (areaFerr === 'circ'){
+    if (arr.a.distanceTo(arr.b) >= 8){
+      const c = ll(arr.a);
+      forma = { tipo:'circ', c, r: Math.round(L.latLng(c).distanceTo(L.latLng(ll(arr.b)))) };
+    }
+  } else if (areaFerr === 'lapis'){
+    const simples = L.LineUtil.simplify(arr.pts, 2);        // tira o excesso de pontos
+    let comp = 0; for (let i = 1; i < arr.pts.length; i++) comp += arr.pts[i].distanceTo(arr.pts[i - 1]);
+    if (simples.length >= 3 && comp >= 40) forma = { tipo:'poli', pts: simples.map(ll) };
+  }
+  if (forma) areaAdicionar(forma); else areaDesenharTemp();   // toque curto não vira forma
+}
+function areaClique(ll){
+  const pt = areaIma(map.latLngToContainerPoint(ll));
+  if (areaPts.length >= 3 && map.latLngToContainerPoint(areaPts[0]).distanceTo(pt) < 14) return areaFecharCantos();
+  const l = map.containerPointToLatLng(pt);
+  areaPts.push([l.lat, l.lng]); areaDesenharTemp();
+}
+function areaFecharCantos(){
+  if (areaPts.length < 3) return;
+  const pts = areaPts.slice(); areaPts = [];
+  areaAdicionar({ tipo:'poli', pts });
+}
+function areaAdicionar(forma){
+  forma.op = areaOp;
+  if (forma.op === '-' && !(areaAtiva && areaAtiva.formas.length)){
+    pendAviso('Para tirar um pedaço, desenhe primeiro a área (com o +).');
+    areaDesenharTemp(); return;
+  }
+  if (!areaAtiva) areaAtiva = { nome:null, formas:[] };
+  areaAtiva.formas.push(forma);
+  if (areaAtiva.nome) areaAtiva.mudou = true;
+  areaDesenharTemp(); areaAtualizarBarra(); pendRender();
+}
+function areaDesfazerForma(){
+  if (!areaAtiva || !areaAtiva.formas.length) return;
+  areaAtiva.formas.pop();
+  if (!areaAtiva.formas.length && !areaAtiva.nome) areaAtiva = null;
+  else if (areaAtiva.nome) areaAtiva.mudou = true;
+  areaAtualizarBarra(); pendRender();
+}
+function areaZerar(){
+  if (!areaAtiva) return;
+  const antes = areaAtiva; areaAtiva = null; areaCancelarForma();
+  pendDesfazer.push({ texto: 'Área desenhada limpa.', desfazer: () => { areaAtiva = antes; areaAtualizarBarra(); } });
+  if (pendDesfazer.length > PEND_MAX_DESFAZER) pendDesfazer.shift();
+  pendAvisoTexto = ''; areaAtualizarBarra(); pendRender();
 }
 function areaDesenharTemp(){
   if (areaTemp){ map.removeLayer(areaTemp); areaTemp = null; }
-  if (!areaPts.length) return;
+  const cor = AREA_COR[areaOp];
   areaTemp = L.layerGroup();
-  areaTemp.addLayer(L.polyline(areaPts, { color:'#F2A93C', weight:2, dashArray:'5 5', interactive:false }));
-  areaPts.forEach((pt, i) => areaTemp.addLayer(L.marker(pt, { interactive:false, keyboard:false,
-    icon: L.divIcon({ className:'', html:`<div class="area-vert${i === 0 ? ' primeiro' : ''}"></div>`, iconSize:[14,14], iconAnchor:[7,7] }) })));
+  const ll = q => map.containerPointToLatLng(q);
+  if (areaArr && areaFerr === 'ret') areaTemp.addLayer(L.rectangle([ll(areaArr.a), ll(areaArr.b)], { color:cor, weight:2, dashArray:'5 5', fillOpacity:.06, interactive:false }));
+  else if (areaArr && areaFerr === 'circ'){ const c = ll(areaArr.a); areaTemp.addLayer(L.circle(c, { radius: c.distanceTo(ll(areaArr.b)), color:cor, weight:2, dashArray:'5 5', fillOpacity:.06, interactive:false })); }
+  else if (areaArr && areaFerr === 'lapis') areaTemp.addLayer(L.polyline(areaArr.pts.map(ll), { color:cor, weight:2, interactive:false }));
+  else if (areaPts.length){
+    areaTemp.addLayer(L.polyline(areaPts, { color:cor, weight:2, dashArray:'5 5', interactive:false }));
+    areaPts.forEach((pt, i) => areaTemp.addLayer(L.marker(pt, { interactive:false, keyboard:false,
+      icon: L.divIcon({ className:'', html:`<div class="area-vert${i === 0 ? ' primeiro' : ''}"></div>`, iconSize:[14,14], iconAnchor:[7,7] }) })));
+  }
   areaTemp.addTo(map);
-}
-function areaFechar(){
-  if (areaPts.length < 3){ return; }
-  const pts = areaPts.slice();
-  areaParar();
-  areaAtiva = { nome: null, pts };
-  pendRender();
+  areaAjuda(true);
 }
 function areaUsar(i){
   const a = areasLer()[i]; if (!a) return;
-  areaAtiva = (areaAtiva && areaAtiva.nome === a.nome) ? null : { nome: a.nome, pts: a.pts };
-  pendRender();
-  if (areaAtiva && map) map.fitBounds(L.latLngBounds(areaAtiva.pts), { paddingTopLeft:[pendFolgaEsquerda(), 40], paddingBottomRight:[40 + folgaDasColunas(), 40], maxZoom: 15, animate:false });
+  areaAtiva = (areaAtiva && areaAtiva.nome === a.nome) ? null : a;
+  areaAtualizarBarra(); pendRender();
+  if (areaAtiva && map){ const b = areaLimites(areaAtiva);
+    if (b.isValid()) map.fitBounds(b, { paddingTopLeft:[pendFolgaEsquerda(), 40], paddingBottomRight:[40 + folgaDasColunas(), 40], maxZoom: 15, animate:false }); }
 }
 function areaSalvarAtiva(){
-  if (!areaAtiva) return;
-  const nome = (window.prompt('Nome da área (ex.: Zona Sul, Rota do Técnico 2):', '') || '').trim();
+  if (!areaAtiva || !areaAtiva.formas.length) return;
+  // área salva que mudou: grava por cima, sem perguntar o nome de novo
+  const nome = areaAtiva.nome && areaAtiva.mudou ? areaAtiva.nome
+             : (window.prompt('Nome da área (ex.: Zona Sul, Rota do Técnico 2):', '') || '').trim();
   if (!nome) return;
   const itens = areasLer().filter(a => a.nome !== nome);
-  itens.push({ nome, pts: areaAtiva.pts }); areasSalvar(itens);
-  areaAtiva.nome = nome; pendAviso(`Área "${nome}" salva.`); pendRender();
+  itens.push({ nome, formas: JSON.parse(JSON.stringify(areaAtiva.formas)) }); areasSalvar(itens);
+  areaAtiva.nome = nome; areaAtiva.mudou = false; pendAviso(`Área "${nome}" salva.`); pendRender();
 }
 function areaApagar(nome){
   const antes = areasLer(), a = antes.find(o => o.nome === nome); if (!a) return;
@@ -5855,7 +6059,7 @@ function areaApagar(nome){
   if (areaAtiva && areaAtiva.nome === nome) areaAtiva = null;
   pendDesfazer.push({ texto: `Área "${nome}" apagada.`, desfazer: () => { const it = areasLer(); if (!it.some(o => o.nome === nome)){ it.push(a); areasSalvar(it); } } });
   if (pendDesfazer.length > PEND_MAX_DESFAZER) pendDesfazer.shift();
-  pendAvisoTexto = ''; pendRender(); pendFocoDepois();
+  pendAvisoTexto = ''; areaAtualizarBarra(); pendRender(); pendFocoDepois();
 }
 
 function regLer(){
@@ -6093,9 +6297,9 @@ function pendRender(){
   const areas = areasLer();
   const dentro = areaAtiva ? pendLivres().filter(x => dentroDaArea(x)) : [];
   const areaHtml = `<div class="gp-areas"><span class="gp-dica">Áreas:</span>${areas.map((a, i) => `<button type="button" class="gp-chip${areaAtiva && areaAtiva.nome === a.nome ? ' ligado' : ''}" data-area-usar="${i}" aria-pressed="${!!(areaAtiva && areaAtiva.nome === a.nome)}">${escaparHtml(a.nome)}</button>`).join('')}
-      <button type="button" class="gp-chip add${areaDesenhando ? ' ligado' : ''}" data-area-desenhar>${areaDesenhando ? 'Desenhando… (Esc cancela)' : '+ Desenhar'}</button></div>
+      <button type="button" class="gp-chip add${areaDesenhando ? ' ligado' : ''}" data-area-desenhar>${areaDesenhando ? 'Desenhando… (Esc solta)' : '+ Desenhar'}</button></div>
     ${areaAtiva ? `<div class="gp-faixa-area"><span>Mostrando só <b>${areaAtiva.nome ? escaparHtml(areaAtiva.nome) : 'a área desenhada'}</b> · ${dentro.length} ${dentro.length === 1 ? 'entrega' : 'entregas'}</span>
-        <span class="gp-tit-acoes">${areaAtiva.nome ? `<button type="button" class="gp-link" data-area-apagar="${escaparHtml(areaAtiva.nome)}">Apagar área</button>` : '<button type="button" class="gp-link amber" data-area-salvar>Salvar</button>'}<button type="button" class="gp-link" data-area-limpar>Ver todas</button></span></div>
+        <span class="gp-tit-acoes">${areaAtiva.nome && areaAtiva.mudou ? '<button type="button" class="gp-link amber" data-area-salvar>Salvar alterações</button>' : ''}${areaAtiva.nome ? `<button type="button" class="gp-link" data-area-apagar="${escaparHtml(areaAtiva.nome)}">Apagar área</button>` : '<button type="button" class="gp-link amber" data-area-salvar>Salvar</button>'}<button type="button" class="gp-link" data-area-limpar>Ver todas</button></span></div>
       ${dentro.length ? `<div class="gp-linha"><select data-area-alvo aria-label="Técnico que recebe as entregas da área">${tecnicos.map((t, i) => `<option value="${i}" ${i === tecnicoAtivo ? 'selected' : ''}>${escaparHtml(t.nome)}</option>`).join('')}<option value="novo">Novo técnico</option></select>
         <button class="gp-bt amber" type="button" data-area-mandar>Mandar ${dentro.length}</button></div>` : '<div class="gp-dica">Nenhuma entrega em aberto dentro desta área.</div>'}` : ''}`;
   const prontas = regs.filter(r => r.pronta).length;
@@ -6221,7 +6425,7 @@ function pendDesenharNoMapa(){
     if (!regTodas && !alvo.length) regDestaque = null;
     alvo.forEach((r, i) => desenharPerimetro(r, regTodas ? corGrupo(i) : corGrupo(0)));
   }
-  if (areaAtiva) pendCamada.addLayer(L.polygon(areaAtiva.pts, { color:'#F2A93C', weight:2, opacity:.95, fillColor:'#F2A93C', fillOpacity:.08, interactive:false }));
+  areaDesenharFormas(pendCamada);
   // contornos dos grupos sugeridos
   for (let g = 0; g < pendN; g++){
     const { livres, clientes } = pendMembros(g);
@@ -6322,7 +6526,7 @@ if (!modoCampoAtivo){
     if (t.dataset.regAdiar !== undefined) return regAdiar(t.dataset.cidade, t.dataset.regAdiar);
     if (t.hasAttribute('data-area-desenhar')) return areaDesenhando ? areaCancelar() : areaComecar();
     if (t.dataset.areaUsar !== undefined) return areaUsar(+t.dataset.areaUsar);
-    if (t.hasAttribute('data-area-limpar')){ areaAtiva = null; return pendRender(); }
+    if (t.hasAttribute('data-area-limpar')){ areaAtiva = null; areaAtualizarBarra(); return pendRender(); }
     if (t.hasAttribute('data-area-salvar')) return areaSalvarAtiva();
     if (t.dataset.areaApagar !== undefined) return areaApagar(t.dataset.areaApagar);
     if (t.hasAttribute('data-area-mandar')){
