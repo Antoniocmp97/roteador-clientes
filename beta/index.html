@@ -652,6 +652,28 @@
   .gaveta-pend .chip-add{height:28px; border-radius:999px; border:1px dashed var(--line); background:none; color:var(--muted); padding:0 8px; font:inherit; font-size:11.5px;}
   /* O sinal de cidade pronta na aba */
   .aba.aba-pend{position:relative;}
+  /* Área desenhada (beta.15) */
+  .ctl-area{display:none; width:34px; height:34px; border-radius:6px; border:2px solid rgba(0,0,0,.2); background:var(--panel);
+            color:var(--text); cursor:pointer; align-items:center; justify-content:center; padding:0; background-clip:padding-box;}
+  body.pend-aberta .ctl-area{display:flex;}
+  .ctl-area svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;}
+  .ctl-area:hover, .ctl-area.ligado{color:var(--amber); border-color:var(--amber);}
+  .leaflet-container.desenhando-area{cursor:crosshair;}
+  .area-ajuda{position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:1200; background:var(--panel);
+              border:1px solid var(--amber); border-radius:8px; padding:7px 12px; font-size:12.5px; color:var(--text); max-width:90%;}
+  .area-ajuda b{color:var(--amber);}
+  .area-vert{width:10px; height:10px; border-radius:50%; background:#F2A93C; border:2px solid #0C1418;}
+  .area-vert.primeiro{width:14px; height:14px; background:#fff;}
+  .gaveta-pend .gp-areas{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
+  .gaveta-pend .gp-chip{height:28px; padding:0 10px; border-radius:999px; border:1px solid var(--line); background:none; color:var(--text);
+               font:inherit; font-size:11.5px; cursor:pointer;}
+  .gaveta-pend .gp-chip:hover{border-color:var(--teal);}
+  .gaveta-pend .gp-chip.ligado{border-color:var(--amber); color:var(--amber); font-weight:600;}
+  .gaveta-pend .gp-chip.add{border-style:dashed; color:var(--muted);}
+  .gaveta-pend .gp-faixa-area{border:1px dashed var(--amber); border-radius:8px; padding:7px 10px; font-size:12px;
+               display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;}
+  .gaveta-pend .gp-link.amber{color:var(--amber);}
+  @media (pointer:coarse){ .gaveta-pend .gp-chip{height:40px;} .ctl-area{width:44px; height:44px;} }
   .pin-pend.destaque{transform:scale(1.35);}
   .gaveta-pend .cid-nome{background:none; border:none; padding:2px 0; margin:0; font:inherit; color:inherit; cursor:pointer;
                text-align:left; text-decoration:underline dotted; text-underline-offset:3px; min-height:28px;}
@@ -2917,7 +2939,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.14';
+const VERSAO = '8.38.0-beta.15';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5408,6 +5430,8 @@ function abrirPendencias(abrir){
   renderAbas();
   pendRender();
   pendAplicarPosicao();
+  areaCriarControle();
+  if (!abrir){ if (areaDesenhando) areaParar(); areaAtiva = null; }
   // ⚠️ renderAbas() redesenha a aba e o foco caía no corpo da página; abrindo,
   // ele vai para a busca da gaveta (ou o fechar, sem base) — v8.37.0.
   if (abrir){
@@ -5710,6 +5734,117 @@ function pendMandarItens(livres, clientes, alvo){
    LIVRES dela chegam a X, ou quando a livre mais antiga espera N dias úteis.
    "Vai junto" (RN-09): não dispara pela quantidade; entra no aviso da
    principal; sozinha, só pela espera. Sem município conhecido: só pela espera. */
+/* ---- ÁREA DESENHADA (beta.15, pedido do usuário: "desenhar de forma manual a
+   região que o técnico atuará, e todas as pendências que o desenho pegar
+   aparecem como sugestão"; forma B da COMPARACAO-AREAS.html) ----
+   Decisões dele: desenha CLICANDO OS CANTOS; salva com nome se quiser, ou usa
+   uma vez; sugere SÓ as pendências; ferramenta À PARTE das regiões por cidade
+   (as cidades continuam avisando como sempre).
+   Botão ✎ no mapa, abaixo do zoom (só com a gaveta aberta). Desenhando: cada
+   clique é um canto; clicar no primeiro ponto (ou duplo clique) fecha; Esc
+   cancela. Com a área ativa, a gaveta mostra SÓ as entregas de dentro, com a
+   faixa "Mostrando só … · Ver todas" e o "Mandar N" para um técnico.
+   Áreas salvas em `hg_areas` ({v:1, itens:[{nome, pts:[[lat,lng]…]}]}).
+   ⚠️ Sem animação nenhuma: igual no modo leve. */
+var CHAVE_AREAS = 'hg_areas';
+var areaAtiva = null;                 // {nome|null, pts} — só na sessão
+var areaDesenhando = false, areaPts = [], areaTemp = null, areaControle = null;
+function areasLer(){ try{ const d = JSON.parse(localStorage.getItem(CHAVE_AREAS) || 'null'); return (d && Array.isArray(d.itens)) ? d.itens : []; }catch(e){ return []; } }
+function areasSalvar(itens){ try{ localStorage.setItem(CHAVE_AREAS, JSON.stringify({ v:1, itens })); }catch(e){} }
+function dentroDaArea(x, area){
+  const poly = (area || areaAtiva) && (area || areaAtiva).pts; if (!poly) return false;
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++){
+    const [yi, xi] = poly[i], [yj, xj] = poly[j];
+    if (((yi > x.lat) !== (yj > x.lat)) && (x.lng < (xj - xi) * (x.lat - yi) / (yj - yi) + xi)) c = !c;
+  }
+  return c;
+}
+function areaCriarControle(){
+  if (areaControle || !map) return;
+  const Ctl = L.Control.extend({ options:{ position:'topleft' }, onAdd(){
+    const b = L.DomUtil.create('button', 'ctl-area');
+    b.type = 'button'; b.title = 'Desenhar uma área no mapa: as entregas de dentro aparecem como sugestão';
+    b.setAttribute('aria-label', 'Desenhar uma área no mapa');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L15 5l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
+    L.DomEvent.disableClickPropagation(b);
+    L.DomEvent.on(b, 'click', () => areaDesenhando ? areaCancelar() : areaComecar());
+    return b;
+  }});
+  areaControle = new Ctl(); areaControle.addTo(map);
+  map.on('click', e => { if (areaDesenhando) areaClique(e.latlng); });
+  map.on('dblclick', () => { if (areaDesenhando) areaFechar(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && areaDesenhando){ ev.preventDefault(); ev.stopPropagation(); areaCancelar(); } }, true);
+}
+function areaAjuda(mostrar){
+  let a = document.getElementById('areaAjuda');
+  if (!a){ a = document.createElement('div'); a.id = 'areaAjuda'; a.className = 'area-ajuda'; a.setAttribute('role', 'status');
+    a.innerHTML = '<b>Desenhando a área:</b> clique nos cantos · clique no <b>primeiro ponto</b> (ou duplo clique) para fechar · <b>Esc</b> cancela';
+    map.getContainer().appendChild(a); }
+  a.hidden = !mostrar;
+}
+function areaComecar(){
+  areaDesenhando = true; areaPts = []; areaAtiva = null;
+  map.doubleClickZoom.disable();
+  map.getContainer().classList.add('desenhando-area');
+  if (areaControle) areaControle.getContainer().classList.add('ligado');
+  areaAjuda(true); areaDesenharTemp(); pendRender();
+}
+function areaParar(){
+  areaDesenhando = false;
+  map.doubleClickZoom.enable();
+  map.getContainer().classList.remove('desenhando-area');
+  if (areaControle) areaControle.getContainer().classList.remove('ligado');
+  areaAjuda(false);
+  if (areaTemp){ map.removeLayer(areaTemp); areaTemp = null; }
+}
+function areaCancelar(){ areaParar(); pendRender(); }
+function areaClique(ll){
+  if (areaPts.length >= 3){
+    const p0 = map.latLngToContainerPoint(areaPts[0]), pe = map.latLngToContainerPoint(ll);
+    if (p0.distanceTo(pe) < 14) return areaFechar();
+  }
+  areaPts.push([ll.lat, ll.lng]); areaDesenharTemp();
+}
+function areaDesenharTemp(){
+  if (areaTemp){ map.removeLayer(areaTemp); areaTemp = null; }
+  if (!areaPts.length) return;
+  areaTemp = L.layerGroup();
+  areaTemp.addLayer(L.polyline(areaPts, { color:'#F2A93C', weight:2, dashArray:'5 5', interactive:false }));
+  areaPts.forEach((pt, i) => areaTemp.addLayer(L.marker(pt, { interactive:false, keyboard:false,
+    icon: L.divIcon({ className:'', html:`<div class="area-vert${i === 0 ? ' primeiro' : ''}"></div>`, iconSize:[14,14], iconAnchor:[7,7] }) })));
+  areaTemp.addTo(map);
+}
+function areaFechar(){
+  if (areaPts.length < 3){ return; }
+  const pts = areaPts.slice();
+  areaParar();
+  areaAtiva = { nome: null, pts };
+  pendRender();
+}
+function areaUsar(i){
+  const a = areasLer()[i]; if (!a) return;
+  areaAtiva = (areaAtiva && areaAtiva.nome === a.nome) ? null : { nome: a.nome, pts: a.pts };
+  pendRender();
+  if (areaAtiva && map) map.fitBounds(L.latLngBounds(areaAtiva.pts), { paddingTopLeft:[pendFolgaEsquerda(), 40], paddingBottomRight:[40 + folgaDasColunas(), 40], maxZoom: 15, animate:false });
+}
+function areaSalvarAtiva(){
+  if (!areaAtiva) return;
+  const nome = (window.prompt('Nome da área (ex.: Zona Sul, Rota do Técnico 2):', '') || '').trim();
+  if (!nome) return;
+  const itens = areasLer().filter(a => a.nome !== nome);
+  itens.push({ nome, pts: areaAtiva.pts }); areasSalvar(itens);
+  areaAtiva.nome = nome; pendAviso(`Área "${nome}" salva.`); pendRender();
+}
+function areaApagar(nome){
+  const antes = areasLer(), a = antes.find(o => o.nome === nome); if (!a) return;
+  areasSalvar(antes.filter(o => o.nome !== nome));
+  if (areaAtiva && areaAtiva.nome === nome) areaAtiva = null;
+  pendDesfazer.push({ texto: `Área "${nome}" apagada.`, desfazer: () => { const it = areasLer(); if (!it.some(o => o.nome === nome)){ it.push(a); areasSalvar(it); } } });
+  if (pendDesfazer.length > PEND_MAX_DESFAZER) pendDesfazer.shift();
+  pendAvisoTexto = ''; pendRender(); pendFocoDepois();
+}
+
 function regLer(){
   if (regCfg) return regCfg;
   try{ regCfg = JSON.parse(localStorage.getItem(CHAVE_REGIOES) || 'null'); }catch(e){ regCfg = null; }
@@ -5929,13 +6064,23 @@ function pendRender(){
           title="${regDestaque === r.cidade ? 'Apagar o perímetro desta cidade no mapa' : 'Mostrar no mapa a área desta cidade'}">${nomeC}</button> ${motivo}${fer ? ` <span class="motivo feriado" title="${escaparHtml(fer.t)}">feriado</span>` : ''}<small>${resumo.join(' · ')}</small></span>
         ${retentar}${r.pronta ? `<button class="gp-bt amber sm" type="button" data-reg-montar="${escaparHtml(r.cidade)}" aria-expanded="${regAberta === r.cidade}">${regAberta === r.cidade ? 'Fechar' : 'Montar rota'}</button>` : ''}</div>
       ${anexasTxt}${escolha}
-      <div class="gp-lista">${r.todas.filter(x => pendDono(x) < 0).map(item).join('')}</div></div>`;
+      <div class="gp-lista">${r.todas.filter(x => pendDono(x) < 0 && (!areaAtiva || dentroDaArea(x))).map(item).join('')}</div></div>`;
   };
   // ⚠️ beta.10: a entrega que está na viagem de alguém SAI da lista da cidade
   // (pedido do usuário: "tirando da pendência e indo direto para a rota") e
   // aparece em "Na rota". Tirada da viagem — ✕ na parada, "Zerar roteiro" ou
   // Desfazer — ela volta sozinha, porque "na rota de" é calculado.
-  const lista = regs.filter(r => r.n).map(cidadeHtml).join('');
+  // Área desenhada ativa: só as entregas de DENTRO aparecem (forma B)
+  const visivel = x => pendDono(x) < 0 && (!areaAtiva || dentroDaArea(x));
+  const lista = regs.filter(r => r.todas.some(visivel)).map(cidadeHtml).join('');
+  const areas = areasLer();
+  const dentro = areaAtiva ? pendLivres().filter(x => dentroDaArea(x)) : [];
+  const areaHtml = `<div class="gp-areas"><span class="gp-dica">Áreas:</span>${areas.map((a, i) => `<button type="button" class="gp-chip${areaAtiva && areaAtiva.nome === a.nome ? ' ligado' : ''}" data-area-usar="${i}" aria-pressed="${!!(areaAtiva && areaAtiva.nome === a.nome)}">${escaparHtml(a.nome)}</button>`).join('')}
+      <button type="button" class="gp-chip add${areaDesenhando ? ' ligado' : ''}" data-area-desenhar>${areaDesenhando ? 'Desenhando… (Esc cancela)' : '+ Desenhar'}</button></div>
+    ${areaAtiva ? `<div class="gp-faixa-area"><span>Mostrando só <b>${areaAtiva.nome ? escaparHtml(areaAtiva.nome) : 'a área desenhada'}</b> · ${dentro.length} ${dentro.length === 1 ? 'entrega' : 'entregas'}</span>
+        <span class="gp-tit-acoes">${areaAtiva.nome ? `<button type="button" class="gp-link" data-area-apagar="${escaparHtml(areaAtiva.nome)}">Apagar área</button>` : '<button type="button" class="gp-link amber" data-area-salvar>Salvar</button>'}<button type="button" class="gp-link" data-area-limpar>Ver todas</button></span></div>
+      ${dentro.length ? `<div class="gp-linha"><select data-area-alvo aria-label="Técnico que recebe as entregas da área">${tecnicos.map((t, i) => `<option value="${i}" ${i === tecnicoAtivo ? 'selected' : ''}>${escaparHtml(t.nome)}</option>`).join('')}<option value="novo">Novo técnico</option></select>
+        <button class="gp-bt amber" type="button" data-area-mandar>Mandar ${dentro.length}</button></div>` : '<div class="gp-dica">Nenhuma entrega em aberto dentro desta área.</div>'}` : ''}`;
   const prontas = regs.filter(r => r.pronta).length;
 
   // ---- configuração (D18 · B, cartão por cidade principal) ----
@@ -5979,6 +6124,7 @@ function pendRender(){
         value="${escaparHtml(pendBusca)}" ${temBase ? '' : 'disabled'} autocomplete="off" aria-label="Buscar cliente para lançar uma pendência">
       <select id="pendTipo" aria-label="Tipo de serviço da pendência" ${temBase ? '' : 'disabled'}><option value="">Tipo…</option>${tiposServico.map(t => `<option ${t === pendTipo ? 'selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select></div>
     <div class="gp-resultados" id="pendResultados"></div>
+    ${areaHtml}
     ${manual}
     ${naRota ? `<div class="gp-tit"><span>Na rota <small>· dê baixa quando o técnico voltar</small></span></div><div>${naRota}</div>` : ''}
     <div class="gp-tit"><span>Por cidade <small>· ${prontas ? `${prontas} ${prontas === 1 ? 'pronta' : 'prontas'}` : 'nenhuma pronta'}</small>
@@ -6041,6 +6187,7 @@ function pendDesenharNoMapa(){
     if (!regTodas && !alvo.length) regDestaque = null;
     alvo.forEach((r, i) => desenharPerimetro(r, regTodas ? corGrupo(i) : corGrupo(0)));
   }
+  if (areaAtiva) pendCamada.addLayer(L.polygon(areaAtiva.pts, { color:'#F2A93C', weight:2, opacity:.95, fillColor:'#F2A93C', fillOpacity:.08, interactive:false }));
   // contornos dos grupos sugeridos
   for (let g = 0; g < pendN; g++){
     const { livres, clientes } = pendMembros(g);
@@ -6064,7 +6211,7 @@ function pendDesenharNoMapa(){
     // D15: técnico = anel CONTÍNUO na cor dele; grupo = contorno TRACEJADO afastado
     const estilo = dono >= 0 ? `box-shadow:0 0 0 2px ${tecnicos[dono].cor};`
                  : (g !== undefined && pendN ? `outline:2px dashed ${corGrupo(g)};outline-offset:2px;` : '');
-    const aceso = regDestaque !== null && pendCidade(x) === regDestaque;
+    const aceso = (regDestaque !== null && pendCidade(x) === regDestaque) || (areaAtiva && dentroDaArea(x));
     const icon = L.divIcon({ className: '', iconSize: [28, 20], iconAnchor: [14, 10],
       html: `<div class="pin-pend${pendClasseIdade(d)}${aceso ? ' destaque' : ''}" style="background:${pendCorIdade(d)};${estilo}">${d}d</div>` });
     const m = L.marker([x.lat, x.lng], { icon, zIndexOffset: aceso ? 5000 : 800, keyboard: false })
@@ -6139,6 +6286,15 @@ if (!modoCampoAtivo){
       return pendSugerir(+t.dataset.regDividir, regItens(r), r.cidade);
     }
     if (t.dataset.regAdiar !== undefined) return regAdiar(t.dataset.cidade, t.dataset.regAdiar);
+    if (t.hasAttribute('data-area-desenhar')) return areaDesenhando ? areaCancelar() : areaComecar();
+    if (t.dataset.areaUsar !== undefined) return areaUsar(+t.dataset.areaUsar);
+    if (t.hasAttribute('data-area-limpar')){ areaAtiva = null; return pendRender(); }
+    if (t.hasAttribute('data-area-salvar')) return areaSalvarAtiva();
+    if (t.dataset.areaApagar !== undefined) return areaApagar(t.dataset.areaApagar);
+    if (t.hasAttribute('data-area-mandar')){
+      const v = gav.querySelector('[data-area-alvo]').value;
+      return pendMandarItens(pendLivres().filter(x => dentroDaArea(x)).sort(pendOrdem), [], v === 'novo' ? 'novo' : +v);
+    }
     if (t.hasAttribute('data-reg-retentar')){
       pendAbertas().filter(x => !pendCidade(x)).forEach(x => { const k = chaveCoord(x.lat, x.lng); municipiosFalhos.delete(k); delete municipiosTentativas[k]; municipioDaParada(x); });
       pendAviso('Perguntando de novo a cidade (uma por segundo).'); pendRender(); return;

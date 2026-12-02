@@ -8713,3 +8713,23 @@ PENDENTE / OBSERVADO
   (decisões: desenha clicando os cantos; salva com nome se quiser ou usa uma
   vez; sugere só as pendências de dentro; ferramenta à parte das regiões por
   cidade). Comparação: COMPARACAO-AREAS.html (fora do repo).
+
+--------------------------------------------------------
+[01/12/2026] Beta 8.38.0-beta.15 — área desenhada à mão (opção B)
+--------------------------------------------------------
+- Escolha do usuário na COMPARACAO-AREAS.html: opção B (botão ✎ no mapa +
+  lista filtrada na gaveta).
+- Botão ✎ no canto do mapa (só aparece com a gaveta de pendências aberta):
+  clica os cantos; fecha clicando perto do 1º ponto ou com duplo clique; Esc
+  cancela. Faixa de ajuda enquanto desenha.
+- Com a área ativa, a gaveta mostra só as entregas de dentro ("Mostrando só a
+  área desenhada · N entregas"), os quadrados de dentro ficam acesos e o
+  contorno âmbar aparece no mapa. Escolher o técnico + "Mandar N" manda todas
+  as livres de dentro para a aba dele (com Desfazer).
+- "Salvar" dá nome à área (chave hg_areas, hgbeta_areas na beta); as salvas
+  viram chips "Áreas: …" para reaplicar. "Apagar área" tem Desfazer.
+  "Ver todas" volta à lista inteira. Ferramenta à parte das regiões por cidade.
+- Testado na sessão (1100×700, BASE-TESTE + 6 pendências fictícias): desenho
+  por 4 cantos pegou as 3 de Criciúma-centro; lista filtrada 3; salvar/chip/
+  ver todas (6)/reaplicar (3); Mandar levou as 3 para a rota; Esc cancelou;
+  apagar + desfazer; modo leve sem animação pendente; console limpo.
