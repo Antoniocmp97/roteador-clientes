@@ -8852,3 +8852,32 @@ PENDENTE / OBSERVADO
   canto; Esc + "+ Desenhar" volta no mesmo lugar; posição sobrevive ao
   recarregar; ferramentas funcionam com a barra movida; modo leve (−100/50 px
   exatos, 0 animações); console limpo.
+
+--------------------------------------------------------
+[02/12/2026] Beta 8.38.0-beta.23 — correções do uso da área desenhada e da busca
+--------------------------------------------------------
+Relatado pelo usuário depois de usar a beta.22:
+- "Barra de busca não funciona na pendência" / "conforme é acrescentado mais
+  entregas acaba sobrepondo o resultado": a caixa de resultados (com rolagem
+  própria desde a beta.16) ENCOLHIA na coluna da gaveta conforme a lista
+  crescia — medido: 185 px com 3 entregas e 0 px com 27 (a busca rodava, mas
+  nada aparecia). Corrigido com flex:none: 260 px fixos com 27, nada sobreposto.
+- "Não consigo mover o mapa clicando e arrastando, segue desenhando": com
+  Lápis/Retângulo/Círculo, agora dá para mover o mapa sem largar a ferramenta —
+  segurando Espaço, arrastando com o botão direito, ou com a nova ferramenta
+  ✋ "Mover o mapa" na barra. A faixa de ajuda avisa.
+- "Se eu der Esc não salva": em Cantos, Esc com 3 ou mais cantos agora FECHA a
+  forma (antes descartava). Esc sem forma em andamento só solta a ferramenta e
+  mantém a área (conferido com tecla de verdade).
+- "Duas áreas separadas contam como a mesma, o Mandar soma tudo": formas que
+  se tocam/sobrepõem (pelo retângulo que as envolve; o ímã faz as encaixadas se
+  tocarem) são uma área; formas soltas viram Área A, B, C… com letra no mapa e
+  uma linha de técnico + "Mandar" para cada uma. Padrão: A → Técnico 1,
+  B → Técnico 2…, faltando técnico "Novo técnico"; a escolha da pessoa fica.
+- Testado: busca 260 px com 27; duas áreas soltas = A (3) e B (1), Mandar B
+  levou só a LOJA FORQUILHINHA a um técnico novo e A ficou com 3; encaixe na A
+  manteve 2 áreas; padrão A→Técnico 1/B→Técnico 2 com a aba do 2 aberta;
+  Espaço + arraste real moveu o mapa sem desenhar; botão direito moveu sem menu;
+  ✋ com arraste real moveu; Esc em Cantos (3 cantos fecha, 2 cancela, de novo
+  solta e mantém a área); Espaço na busca vira texto; modo leve (0 animações);
+  console limpo.
