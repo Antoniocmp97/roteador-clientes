@@ -8617,3 +8617,60 @@ PENDENTE / OBSERVADO
 - Testado: gaveta 12 -> 262 px e mantida após redesenhar; duplo clique volta;
   UNIDADE A solta entre a 1ª e a 2ª parada entrou como 2ª; Esc cancela sem
   sobra; modo leve sem animação; console sem erros.
+
+--------------------------------------------------------
+[01/12/2026] Beta 8.38.0-beta.12 — correções da rodada de agentes sobre a beta.11
+--------------------------------------------------------
+- Testador: 27 passaram, 4 falharam, 3 não testáveis. Corrigidas:
+  1. soltar a entrega fora de qualquer destino (mapa, painel) mudava a
+     cidade dela — agora o vão some e soltar cancela;
+  2. vindo de baixo, não dava para soltar no fim das ★ da Ordem da viagem (o
+     irmão anterior era o próprio vão) — agora pula o vão;
+  3. rolagem automática da Ordem da viagem crescia sem fim com uma parada
+     arrastada perto da borda — teto medido no começo do arraste;
+  4. gaveta solta cobria o painel — agora presa à área VISÍVEL do mapa
+     (sem painel e colunas), nos dois estados do vidro.
+- Usabilidade (14 achados). Aplicados: depois de "Zerar roteiro" o Desfazer de
+  encaixe deixava de valer e mesmo assim dizia "desfeito" — cada entrada da
+  pilha tem agora um "ainda vale?", e as mortas saem; o encaixe diz onde
+  entrou ("entrou como 3ª parada, entre GARAGEM e PÁTIO") e a parada nova fica
+  acesa 6 s na Ordem da viagem; durante o arraste de uma entrega a Ordem da
+  viagem ganha contorno tracejado âmbar (pode soltar aqui); fantasma a 85% e
+  14 px à direita, para o vão aparecer; puxador em --muted; vão de 8 px entre
+  as ações; dica da alça fala da rota. Comentário velho do iniciarArraste
+  corrigido.
+- Ficam para comparação/decisão: nome visível no botão de encaixar, ✓/✕
+  escondidos ou em "⋯" (nome espremido), cabeçalho da gaveta a 1366 (330 px
+  antes da 1ª entrega), "★ Prioritária" escrito no vão, selo "de <cidade>"
+  clicável no lugar de "movida", rótulos de "todas as áreas" encavalados,
+  arrastar da gaveta rolar também o painel, alça da parada pelo teclado,
+  Desfazer para Adiar/Mandar, âmbar no tema claro.
+- ⚠️ As chaves hgbeta_* de teste se perderam quando o servidor de testes
+  reiniciou no meio da rodada (limite de uso). Só afeta a beta local.
+
+--------------------------------------------------------
+[01/12/2026] Beta 8.38.0-beta.13 — escolhas da COMPARACAO-BETA12.html
+--------------------------------------------------------
+- Escolhas do usuário: 1·B, 2·A, 3·A, 4 (aprovada), 5 (aprovada — "a gaveta
+  como um todo está um pouco encolhida; futuramente penso em alargar"), 6
+  (aceita).
+  1·B — linha "→• encaixa na rota de ● Técnico 1 (técnico aberto)" no topo da
+        lista por cidade; o botão continua ícone.
+  2·A — ✓ e ✕ foram para um menu "⋯" ("Entregue (dar baixa)" / "Lançada por
+        engano", em vermelho); o nome ganha ~40 px. Esc fecha o menu primeiro;
+        clique fora também.
+  3·A — "Montar rotas à mão" virou o link "À mão" no título (aberto, o bloco
+        ganha cabeçalho próprio); a legenda das idades virou três quadradinhos
+        ao lado de "Por cidade" (com a explicação na dica); "Ver todas as
+        áreas" → "Todas as áreas".
+  4   — o vão de encaixe escreve "★ entra como prioritária" (ou "continua" /
+        "deixa de ser") nos dois arrastes: parada e entrega vinda da gaveta.
+  5   — selo "de <cidade> ↩" no lugar de "movida"; clicar devolve a entrega à
+        cidade do endereço, mesmo com aquela lista vazia.
+  6   — "Desfazer" também para Mandar (tira as paradas que entraram) e Adiar;
+        a etiqueta "adiada · avisar agora" tira o adiamento.
+- Testado: menu, baixa pelo menu, Esc, selo devolvendo, Mandar + Desfazer
+  (8 -> 3 paradas), Adiar + Desfazer, "avisar agora", "À mão", vão com o
+  texto; modo leve sem animação; console sem erros.
+- Anotado para o futuro (pedido do usuário): alargar a gaveta, deixar "mais
+  fluido".
