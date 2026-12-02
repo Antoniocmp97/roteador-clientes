@@ -761,7 +761,9 @@
   .gaveta-pend .gp-aviso.alerta{color:var(--amber);}
   .gaveta-pend .gp-aviso small{color:var(--muted);}
   .gaveta-pend .gp-aviso button{background:none; border:none; color:var(--amber); font:inherit; cursor:pointer; padding:0; text-decoration:underline;}
-  .gaveta-pend .gp-resultados{display:flex; flex-direction:column;}
+  .gaveta-pend .gp-resultados{display:flex; flex-direction:column; max-height:260px; overflow-y:auto;}
+  .gaveta-pend .gp-res-cli{font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); padding:8px 2px 2px;}
+  .gaveta-pend .gp-res-cli + .gp-res{border-top:none;}
   .gaveta-pend .gp-res{display:flex; align-items:center; gap:8px; padding:6px 2px; border-top:1px solid var(--line); cursor:pointer;}
   .gaveta-pend .gp-res:first-child{border-top:none;}
   .gaveta-pend .gp-res:hover{background:var(--hover);}
@@ -2939,7 +2941,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.15';
+const VERSAO = '8.38.0-beta.18';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -4619,6 +4621,24 @@ function semAcento(txt){
   return (txt || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
+/* Busca por palavras (beta.17, pedido do usuário depois da beta.16): a MESMA
+   regra para a lista de clientes e para a busca de lançar pendência. Cada
+   palavra digitada tem de aparecer em algum lugar — grupo, cliente ou filial —
+   em qualquer ordem: "farmacia centro" acha a filial "Centro" da "Farmácia".
+   Se TODAS as palavras estão no grupo/cliente, vem o cliente inteiro (todas as
+   filiais); senão, só as filiais em que o conjunto bate. Com uma palavra só é
+   exatamente a regra antiga (v8.24.0). Função (não const): roda na carga. */
+function filtrarGruposBusca(grupos, texto){
+  const palavras = semAcento(texto || '').split(/\s+/).filter(Boolean);
+  if (!palavras.length) return grupos;
+  const todas = alvo => palavras.every(w => alvo.includes(w));
+  return grupos.map(g => {
+    const cab = semAcento((g.grupo || '') + ' ' + g.cliente);
+    const pontos = todas(cab) ? g.pontos : g.pontos.filter(pt => todas(cab + ' ' + semAcento(pt.name)));
+    return pontos.length ? { cliente: g.cliente, grupo: g.grupo, pontos } : null;
+  }).filter(Boolean);
+}
+
 /* ---------------- Dia da rota, feriados e datas festivas (v8.27.0) ----------------
    Pedido do usuário depois de 15/10/2026, quando o técnico foi a escolas
    fechadas no Dia do Professor: "como o sistema contempla a logística, nada mais
@@ -4956,15 +4976,8 @@ function renderChecklist(){
   // combinam com nada quando a busca é por outro cliente.
   // Desde a v8.24.0 a comparação ignora acento e cedilha (ver semAcento).
   const termo = semAcento(buscaAtual.trim());
-  const gruposVisiveis = !termo ? gruposClientes : gruposClientes
-    .map(g => {
-      // Buscar pelo nome do GRUPO traz todas as camadas dele inteiras
-      const grupoBate = !!g.grupo && semAcento(g.grupo).includes(termo);
-      const clienteBate = semAcento(g.cliente).includes(termo);
-      const pontos = (grupoBate || clienteBate) ? g.pontos : g.pontos.filter(pt => semAcento(pt.name).includes(termo));
-      return pontos.length ? { cliente: g.cliente, grupo: g.grupo, pontos } : null;
-    })
-    .filter(Boolean);
+  // beta.17: palavras em qualquer ordem — ver filtrarGruposBusca
+  const gruposVisiveis = filtrarGruposBusca(gruposClientes, buscaAtual);
 
   if (termo && !gruposVisiveis.length){
     el.innerHTML = `<div class="empty-hint">Nenhum cliente ou filial encontrado para "${escaparHtml(buscaAtual.trim())}".</div>`;
@@ -6040,6 +6053,10 @@ function pendRender(){
     if (r.pronta && r.motivo === 'espera') resumo.unshift(`Pronta: a mais antiga espera ${r.espera} ${r.espera === 1 ? 'dia útil' : 'dias úteis'} (avisa com ${r.cidade ? regN(r.cidade) : regLer().n})`);
     if (naRotaN) resumo.push(`+ ${naRotaN} na rota`);
     if (r.junto) resumo.push(`vai junto com ${escaparHtml(r.junto)}`);
+    /* beta.18 (achado do testador): com a área desenhada ativa, o "4 entregas"
+       é da cidade inteira (é o que decide se ela está pronta), mas a lista
+       mostra só as de dentro — dizer quantas são, para o número não confundir. */
+    if (areaAtiva){ const k = r.todas.filter(x => pendDono(x) < 0 && dentroDaArea(x)).length; resumo.push(`<b>${k} na área</b>`); }
     const motivo = r.pronta ? (r.motivo === 'espera' ? `<span class="motivo espera">espera ${r.espera} ${r.espera === 1 ? 'dia' : 'dias'}</span>`
                                                      : `<span class="motivo cheia">${r.n} de ${regX(r.cidade)}</span>`)
                  : r.adiada ? `<button type="button" class="motivo adiada" data-reg-desadiar="${escaparHtml(r.cidade)}" title="Adiada: volta a avisar na data, ou quando chegar entrega nova. Clique para avisar agora">adiada · avisar agora</button>` : '';
@@ -6154,12 +6171,29 @@ function pendRenderResultados(){
   if (!caixa) return;
   const q = semAcento(pendBusca.trim());
   if (!q){ caixa.innerHTML = ''; return; }
-  const achados = clientPoints.filter(c => c.cliente !== CLIENTE_AVULSO &&
-                    (semAcento(c.name).includes(q) || semAcento(c.cliente || '').includes(q))).slice(0, 8);
-  caixa.innerHTML = achados.length
-    ? achados.map(c => `<div class="gp-res" role="button" tabindex="0" data-pend-lancar="${escaparHtml(c.id)}">
-        <span class="nm">${escaparHtml(c.name)}<small>${escaparHtml(c.cliente || '')}</small></span><span class="mais">+</span></div>`).join('')
-    : `<div class="gp-dica">Nenhum cliente com "${escaparHtml(pendBusca.trim())}".</div>`;
+  /* ⚠️ beta.16 (relatado pelo usuário: "a busca da pendência funciona diferente
+     da pesquisa de clientes, que localiza mais fácil"): agora usa a MESMA regra
+     da lista de clientes — o nome do GRUPO traz todas as camadas dele, o nome
+     do cliente traz todas as filiais, senão só as filiais cujo nome bate — e
+     agrupa por cliente, na mesma ordem. Antes não lia o grupo ("rede exemplo"
+     não achava nada) e cortava em 8 sem avisar ("prefeitura" escondia 1). */
+  const grupos = filtrarGruposBusca(gruposClientes.filter(g => g.cliente !== CLIENTE_AVULSO), pendBusca);
+  const LIMITE = 40;
+  let n = 0, html = '';
+  const total = grupos.reduce((s, g) => s + g.pontos.length, 0);
+  for (const g of grupos){
+    if (n >= LIMITE) break;
+    html += `<div class="gp-res-cli">${escaparHtml(g.cliente)}</div>`;
+    for (const c of g.pontos){
+      if (n >= LIMITE) break;
+      n++;
+      html += `<div class="gp-res" role="button" tabindex="0" data-pend-lancar="${escaparHtml(c.id)}">
+        <span class="nm">${escaparHtml(c.name)}</span><span class="mais">+</span></div>`;
+    }
+  }
+  if (total > n) html += `<div class="gp-dica">Mais ${total - n} — escreva mais do nome para achar.</div>`;
+  caixa.innerHTML = total ? html
+    : `<div class="gp-dica">Nenhum cliente ou filial com "${escaparHtml(pendBusca.trim())}".</div>`;
 }
 
 function pendDesenharNoMapa(){

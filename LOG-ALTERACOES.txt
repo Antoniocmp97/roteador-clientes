@@ -8733,3 +8733,46 @@ PENDENTE / OBSERVADO
   por 4 cantos pegou as 3 de Criciúma-centro; lista filtrada 3; salvar/chip/
   ver todas (6)/reaplicar (3); Mandar levou as 3 para a rota; Esc cancelou;
   apagar + desfazer; modo leve sem animação pendente; console limpo.
+
+--------------------------------------------------------
+[01/12/2026] Beta 8.38.0-beta.16 — busca da gaveta igual à de clientes
+--------------------------------------------------------
+- Relatado pelo usuário: a busca para lançar pendência achava menos que a
+  pesquisa da lista de clientes. Causas medidas na BASE-TESTE: não lia o nome
+  do GRUPO ("rede exemplo": lista 5, gaveta 0) e cortava em 8 sem avisar
+  ("prefeitura": 9 existentes, 8 mostradas; "exemplo": 27, 8 mostradas).
+- Agora usa a mesma regra da lista (grupo → todas as camadas; cliente → todas
+  as filiais; senão as filiais cujo nome bate), agrupa por cliente na mesma
+  ordem, mostra até 40 com rolagem e avisa "Mais N — escreva mais do nome".
+- Testado: prefeitura 9/3 clientes, rede exemplo 5/2, exemplo 27/13, super 3,
+  "zzz" com aviso; clicar lança a pendência; console limpo.
+
+--------------------------------------------------------
+[01/12/2026] Beta 8.38.0-beta.17 — busca por palavras, igual nas duas buscas
+--------------------------------------------------------
+- Pedido do usuário: cada palavra digitada pode estar no grupo, no cliente
+  ou na filial, em qualquer ordem ("farmacia centro" e "centro farmacia" acham
+  a FILIAL CENTRO da FARMÁCIA EXEMPLO). Se todas estão no grupo/cliente, vem o
+  cliente inteiro. Com uma palavra só, é a regra antiga.
+- Uma função só (filtrarGruposBusca) para a lista de clientes e para a busca
+  de lançar pendência: as duas não voltam a divergir.
+- Testado nos dois campos: prefeitura 9, rede exemplo 5, exemplo 27, farmacia
+  centro 1, centro farmacia 1, "  Saúde   Prefeitura " 3, zzz 0 com aviso;
+  console limpo.
+- Roteiro pronto para o testador em notas/TESTE-BETA-15-17.md (fora do repo):
+  casos e números esperados, para ele rodar direto sem explorar o projeto.
+
+--------------------------------------------------------
+[01/12/2026] Testador (sonnet) na beta.17 + Beta 8.38.0-beta.18
+--------------------------------------------------------
+- Rodada com roteiro pronto (notas/TESTE-BETA-15-17.md): 24 passaram,
+  0 falharam, 3 não testáveis aqui (toque real; aviso "Mais N" pede base com
+  mais de 40; base some ao recarregar quando importada por script). Custo:
+  ~44 mil tokens, contra 200–340 mil das rodadas sem roteiro.
+- Achado corrigido (beta.18): com a área ativa, a cidade dizia "4 entregas" e
+  a lista mostrava 3. O número continua o da cidade inteira (decide o
+  "pronta") e agora vem com "· 3 na área".
+- Observado, sem mudança: no celular a gaveta cobre o ✎ do mapa — o caminho
+  lá é o "+ Desenhar" da própria gaveta; a faixa de ajuda do desenho cobre o
+  cabeçalho da gaveta enquanto se desenha. O "N em aberto" do cabeçalho só
+  baixa na baixa (Mandar não é entrega).
