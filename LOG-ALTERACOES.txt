@@ -8692,3 +8692,24 @@ PENDENTE / OBSERVADO
   dois arquivos.
 - Combinado também: agentes só nos marcos, um de cada vez; ajustes pequenos
   testados na própria sessão.
+
+--------------------------------------------------------
+[01/12/2026] Beta 8.38.0-beta.14 — cidade da entrega que não carregava
+--------------------------------------------------------
+- Relatado pelo usuário depois de usar a beta no trabalho: algumas entregas
+  não pegaram a cidade. Testados 12 pontos da região no Nominatim: todos
+  devolvem a cidade nas chaves que o app lê (city/town/municipality) — a causa
+  não era a resposta, era a FALHA: rede oscilando ou recusa por excesso de
+  pedidos (comum ao lançar várias seguidas) fazia o app desistir da coordenada
+  até recarregar; e resposta vazia ficava guardada como "sem cidade" para
+  sempre. (A beta tem memória própria, então teve de descobrir todas de novo.)
+- Agora: falha tenta de novo sozinha com espera crescente (15 s, 30 s, 60 s,
+  2 min) e só desiste depois de 4; resposta vazia não é guardada; lê também
+  `county`; e o grupo "Cidade ainda não identificada" tem "Tentar de novo".
+  Arrastar até a cidade certa continua valendo como saída manual.
+- Testado com falhas simuladas (429): 2 recusas e a 3ª tentativa trouxe
+  "Forquilhinha"; falha total desistiu na 4ª e o "Tentar de novo" resolveu.
+- Ideia nova do usuário em estudo: desenhar à mão a área de atuação do técnico
+  (decisões: desenha clicando os cantos; salva com nome se quiser ou usa uma
+  vez; sugere só as pendências de dentro; ferramenta à parte das regiões por
+  cidade). Comparação: COMPARACAO-AREAS.html (fora do repo).

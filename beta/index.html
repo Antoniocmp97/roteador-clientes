@@ -2917,7 +2917,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.13';
+const VERSAO = '8.38.0-beta.14';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -4773,7 +4773,7 @@ function rotuloLongo(iso){ const d = dataDeIso(iso); return `${DIAS_LONGOS[d.get
    uma requisição por segundo. Enquanto não chega, a parada recebe só os avisos
    que valem para todas as cidades. */
 var CHAVE_MUNICIPIOS = 'hg_municipios';
-var municipiosConhecidos = null, filaMunicipios = [], buscandoMunicipio = false, municipiosFalhos = new Set(), municipioEmBusca = '';
+var municipiosConhecidos = null, filaMunicipios = [], buscandoMunicipio = false, municipiosFalhos = new Set(), municipioEmBusca = '', municipiosTentativas = {};
 /* ⚠️ Aqui havia uma SEGUNDA `chaveCoord` (4 casas), tirada na v8.36.0: em
    JavaScript a última declaração de uma função vence, e a de 5 casas (da
    retomada por link, mais abaixo) é a que sempre rodou — inclusive para este
@@ -4784,7 +4784,9 @@ function municipioDaParada(s){
     try{ municipiosConhecidos = JSON.parse(localStorage.getItem(CHAVE_MUNICIPIOS)) || {}; }catch(e){ municipiosConhecidos = {}; }
   }
   const k = chaveCoord(s.lat, s.lng);
-  if (k in municipiosConhecidos) return municipiosConhecidos[k] || null;
+  // ⚠️ beta.14: "" guardado (resposta vazia de outra sessão) NÃO é resposta
+  // final — tenta de novo. Antes ficava "sem cidade" para sempre.
+  if (municipiosConhecidos[k]) return municipiosConhecidos[k];
   // ⚠️ A que está sendo buscada agora não está na fila nem no cache: sem olhar
   // para ela, cada redesenho da gaveta a pedia de novo (achado pelo testador).
   if (!municipiosFalhos.has(k) && k !== municipioEmBusca && !filaMunicipios.some(x => x.k === k)){
@@ -4802,12 +4804,24 @@ async function buscarProximoMunicipio(){
   try{
     const d = await safeFetchJSON(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&addressdetails=1&lat=${item.lat}&lon=${item.lng}`);
     const a = (d && d.address) || {};
-    municipiosConhecidos[item.k] = a.city || a.town || a.municipality || a.village || '';
+    const nome = a.city || a.town || a.municipality || a.village || a.county || '';
+    if (!nome) throw new Error('sem cidade na resposta');
+    municipiosConhecidos[item.k] = nome;
+    delete municipiosTentativas[item.k];
     try{ localStorage.setItem(CHAVE_MUNICIPIOS, JSON.stringify(municipiosConhecidos)); }catch(e){}
     atualizarAvisosDoDia();
     pendAtualizar();          // regiões prontas: a pendência ganhou cidade
   }catch(e){
-    municipiosFalhos.add(item.k);   // não insiste nesta sessão; recarregar tenta de novo
+    /* ⚠️ beta.14 (relatado pelo usuário: "algumas entregas não carregaram a
+       cidade"): a falha — rede oscilando, ou o Nominatim recusando por excesso
+       de pedidos, comum ao lançar várias seguidas — fazia o app DESISTIR da
+       coordenada até recarregar. Agora tenta de novo com espera crescente
+       (15 s, 30 s, 60 s, 2 min); só depois de 4 falhas desiste nesta sessão, e
+       o botão "Tentar de novo" da gaveta recomeça a contagem. */
+    const n = (municipiosTentativas[item.k] || 0) + 1;
+    municipiosTentativas[item.k] = n;
+    if (n >= 4) municipiosFalhos.add(item.k);
+    else setTimeout(() => { if (!filaMunicipios.some(x => x.k === item.k)){ filaMunicipios.push(item); buscarProximoMunicipio(); } }, 15000 * Math.pow(2, n - 1));
   }
   // ⚠️ A próxima só sai depois do intervalo, com ou sem erro — por relógio, que
   // anda igual com o modo leve ligado e com a aba sem pintar.
@@ -5883,6 +5897,7 @@ function pendRender(){
   };
   const cidadeHtml = r => {
     const nomeC = r.cidade ? escaparHtml(r.cidade) : 'Cidade ainda não identificada';
+    const retentar = !r.cidade ? `<button type="button" class="gp-link" data-reg-retentar title="Pergunta de novo ao serviço de mapas a cidade destas entregas. Se não vier, dá para arrastá-las até a cidade certa">Tentar de novo</button>` : '';
     const fer = regFeriado(r.cidade);
     const naRotaN = r.todas.length - r.n;
     const resumo = r.pronta ? [] : [`${r.n} ${r.n === 1 ? 'entrega' : 'entregas'}`];
@@ -5912,7 +5927,7 @@ function pendRender(){
     return `<div class="cid${r.pronta ? ' pronta ' + r.motivo : ''}${r.junto ? ' anexa' : ''}" data-cidade="${escaparHtml(r.cidade)}">
       <div class="cid-cab"><span class="cn"><button type="button" class="cid-nome" data-reg-cidade="${escaparHtml(r.cidade)}" aria-pressed="${regDestaque === r.cidade}"
           title="${regDestaque === r.cidade ? 'Apagar o perímetro desta cidade no mapa' : 'Mostrar no mapa a área desta cidade'}">${nomeC}</button> ${motivo}${fer ? ` <span class="motivo feriado" title="${escaparHtml(fer.t)}">feriado</span>` : ''}<small>${resumo.join(' · ')}</small></span>
-        ${r.pronta ? `<button class="gp-bt amber sm" type="button" data-reg-montar="${escaparHtml(r.cidade)}" aria-expanded="${regAberta === r.cidade}">${regAberta === r.cidade ? 'Fechar' : 'Montar rota'}</button>` : ''}</div>
+        ${retentar}${r.pronta ? `<button class="gp-bt amber sm" type="button" data-reg-montar="${escaparHtml(r.cidade)}" aria-expanded="${regAberta === r.cidade}">${regAberta === r.cidade ? 'Fechar' : 'Montar rota'}</button>` : ''}</div>
       ${anexasTxt}${escolha}
       <div class="gp-lista">${r.todas.filter(x => pendDono(x) < 0).map(item).join('')}</div></div>`;
   };
@@ -6124,6 +6139,10 @@ if (!modoCampoAtivo){
       return pendSugerir(+t.dataset.regDividir, regItens(r), r.cidade);
     }
     if (t.dataset.regAdiar !== undefined) return regAdiar(t.dataset.cidade, t.dataset.regAdiar);
+    if (t.hasAttribute('data-reg-retentar')){
+      pendAbertas().filter(x => !pendCidade(x)).forEach(x => { const k = chaveCoord(x.lat, x.lng); municipiosFalhos.delete(k); delete municipiosTentativas[k]; municipioDaParada(x); });
+      pendAviso('Perguntando de novo a cidade (uma por segundo).'); pendRender(); return;
+    }
     if (t.dataset.regDesadiar !== undefined){ delete regLer().adiadas[t.dataset.regDesadiar]; regSalvar(); pendRender(); pendSinalNaAba(); return; }
     if (t.dataset.regMapa !== undefined) return regVerNoMapa(t.dataset.regMapa);
     if (t.hasAttribute('data-reg-todas')){
