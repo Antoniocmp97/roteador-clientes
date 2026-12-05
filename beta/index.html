@@ -899,28 +899,51 @@
                background:var(--danger); box-shadow:0 0 0 2px var(--ink);}
   /* O zoom do Leaflet volta para perto da borda, ao lado da lingueta */
   body.pend-aberta.pend-recolhida .leaflet-top.leaflet-left{left:34px !important;}
-  /* Painel INTEIRO escondido (beta.25): painel, colunas e divisórias saem, o
-     mapa fica com a largura toda e a lingueta da direita traz de volta.
-     ⚠️ !important porque aplicarArranjo() mexe no `hidden` das colunas a cada
-     resize; esconder por classe no body não briga com ele — o arranjo segue
-     intacto e volta igual. Só em tela larga: empilhado, o painel é a parte de
-     baixo da página e não cobre o mapa. */
-  .lingueta-painel{position:absolute; right:0; top:84px; z-index:1100; display:flex; flex-direction:column; align-items:center; gap:8px;
-               padding:12px 6px; min-width:32px; background:var(--panel); color:var(--amber); cursor:pointer;
+  /* COLUNAS MINIMIZADAS (beta.26, pedido do usuário: "minimizar algumas abas
+     específicas, não todas juntas"; forma escolhida: faixa no topo do cartão).
+     Cada coluna — o painel e as colunas 2 a 6 — ganha uma faixa fina no alto
+     com o nome dela e um "—". Minimizada, ela some com a divisória (e, nas
+     janelas soltas, com o puxador e o canto) e vira uma lingueta na borda
+     direita do mapa, com o nome dos módulos que estão nela.
+     ⚠️ É classe no body (`min-painel`, `min-g1`…), com !important: o
+     aplicarArranjo() mexe no `hidden` das colunas a cada resize, e assim os
+     dois não brigam — o arranjo segue intacto e a coluna volta igual.
+     ⚠️ Só em tela larga: empilhado, o painel é a parte de baixo da página. */
+  .faixa-coluna{flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px;
+               height:18px; margin:-10px -6px -6px; font:600 10.5px Inter,sans-serif; color:var(--muted);
+               letter-spacing:.3px; text-transform:uppercase;}
+  .faixa-coluna .fc-nome{opacity:.75;}
+  .fc-min{flex:none; width:26px; height:18px; display:flex; align-items:center; justify-content:center; padding:0;
+          background:none; border:1px solid transparent; border-radius:5px; color:var(--muted); cursor:pointer;}
+  .fc-min svg{width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round;}
+  .fc-min:hover{color:var(--text); border-color:var(--teal);}
+  .fc-min:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
+  .linguetas-colunas{position:absolute; right:0; top:84px; z-index:1100; display:flex; flex-direction:column; gap:8px; align-items:flex-end;}
+  .lingueta-col{display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px 6px; min-width:32px;
+               background:var(--panel); color:var(--amber); cursor:pointer;
                border:1px solid var(--amber-dim); border-right:none; border-radius:10px 0 0 10px;
                box-shadow:0 6px 18px var(--sombra); font:600 11.5px Inter,sans-serif;}
-  .lingueta-painel svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;}
-  .lingueta-painel .lg-txt{writing-mode:vertical-rl; transform:rotate(180deg); letter-spacing:.3px;}
-  .lingueta-painel:hover, .lingueta-painel:focus-visible{border-color:var(--amber); background:var(--hover);}
-  .lingueta-painel:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
-  .painel-btn[aria-pressed="true"]{color:var(--amber); border-color:var(--amber-dim);}
+  .lingueta-col svg{width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;}
+  .lingueta-col .lg-txt{writing-mode:vertical-rl; transform:rotate(180deg); letter-spacing:.3px;
+               max-height:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .lingueta-col:hover, .lingueta-col:focus-visible{border-color:var(--amber); background:var(--hover);}
+  .lingueta-col:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
   @media (min-width:761px){
-    body.painel-oculto main > .console,
-    body.painel-oculto main > .guia,
-    body.painel-oculto main > .divisor{display:none !important;}
+    body.min-painel main > .console, body.min-painel #divisor,
+    body.min-painel .pega-janela[data-janela="painel"], body.min-painel .canto-janela[data-janela="painel"],
+    body.min-g1 #guiaLateral, body.min-g1 #divisorGuia,
+    body.min-g1 .pega-janela[data-janela="g1"], body.min-g1 .canto-janela[data-janela="g1"],
+    body.min-g2 #guiaExtra, body.min-g2 #divisorGuia2,
+    body.min-g2 .pega-janela[data-janela="g2"], body.min-g2 .canto-janela[data-janela="g2"],
+    body.min-g3 #guiaCol4, body.min-g3 #divisorGuia3,
+    body.min-g3 .pega-janela[data-janela="g3"], body.min-g3 .canto-janela[data-janela="g3"],
+    body.min-g4 #guiaCol5, body.min-g4 #divisorGuia4,
+    body.min-g4 .pega-janela[data-janela="g4"], body.min-g4 .canto-janela[data-janela="g4"],
+    body.min-g5 #guiaCol6, body.min-g5 #divisorGuia5,
+    body.min-g5 .pega-janela[data-janela="g5"], body.min-g5 .canto-janela[data-janela="g5"]{display:none !important;}
   }
   @media (max-width:760px){
-    .painel-btn, .lingueta-painel{display:none !important;}
+    .faixa-coluna, .linguetas-colunas, .colunas-min-btn{display:none !important;}
   }
   @media (max-width:760px){
     /* Em tela estreita a gaveta é a faixa de baixo e o painel rola por baixo
@@ -2432,16 +2455,6 @@
          ⚠️ Os ids e os `data-*-btn` são OS MESMOS de antes: quem liga cada
          comando continua achando o seu botão pelo mesmo seletor. -->
     <div class="cabecalho-acoes">
-      <!-- Esconder o painel INTEIRO (beta.25, pedido do usuário: "minimizar a aba
-           completa, com todos os módulos dentro ou fora"): some o painel e todas
-           as colunas, o mapa fica com a tela toda e uma lingueta na borda direita
-           traz tudo de volta. Ver ocultarPainel(). -->
-      <button class="pilula-cab painel-btn" id="painelBtn" type="button" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/>
-        </svg>
-        <span class="painel-txt">Painel</span>
-      </button>
       <!-- O que o mapa mostra dos clientes (v8.15.0). Três estados, em ciclo:
            tudo à vista · os de fora da viagem mais fracos · os de fora escondidos.
            Não é `role="switch"` justamente por isso — switch é de dois estados,
@@ -2549,6 +2562,16 @@
             <span class="t"><b>Janelas soltas</b><small>Cada coluna vira uma janela que você arrasta para onde quiser.</small></span>
             <span class="sw" aria-hidden="true"></span>
           </button>
+          <!-- Minimizar todas as colunas (beta.26, pedido do usuário: o botão de
+               esconder o painel inteiro "pode ficar junto do menu"). Cada coluna
+               também se minimiza sozinha pelo "—" da faixa do topo dela. -->
+          <button class="exib-lin colunas-min-btn" type="button" role="switch" aria-checked="false" data-colunas-min-btn>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15M8 12h3"/>
+            </svg>
+            <span class="t"><b>Minimizar painel e colunas</b><small>O mapa fica com a tela toda. As linguetas da direita trazem de volta.</small></span>
+            <span class="sw" aria-hidden="true"></span>
+          </button>
           <!-- Ímã de alinhamento das janelas (v8.4.0). Só aparece com as janelas
                ligadas; desligado, a janela fica exatamente onde foi solta. -->
           <button class="exib-lin ima-btn" type="button" role="switch" aria-checked="true" data-ima-btn>
@@ -2601,9 +2624,9 @@
     <!-- A gaveta recolhida (beta.24): lingueta na borda esquerda do mapa.
          Desenhada por pendAtualizarLingueta(). -->
     <button type="button" class="lingueta-pend" id="linguetaPend" hidden onclick="pendRecolher(false)"></button>
-    <!-- O painel escondido (beta.25): lingueta na borda direita do mapa -->
-    <button type="button" class="lingueta-painel" id="linguetaPainel" hidden
-            title="Mostrar o painel e as colunas" aria-label="Mostrar o painel e as colunas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg><span class="lg-txt">Painel</span></button>
+    <!-- Colunas minimizadas (beta.26): uma lingueta por coluna, na borda direita
+         do mapa. Desenhadas por atualizarColunasMinimizadas(). -->
+    <div class="linguetas-colunas" id="linguetasColunas" hidden></div>
     <!-- Colunas auxiliares (v4.4; até cinco desde a v8.30.0). Ordem na tela:
          mapa · … · coluna 3 · coluna 2 · painel. Cada uma só aparece quando
          tem algum módulo dentro, e não há buraco: se uma esvazia, as da
@@ -3042,7 +3065,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.25';
+const VERSAO = '8.38.0-beta.26';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -8261,6 +8284,8 @@ function aplicarArranjo(){
   atualizarModulosNasColunas();
   corrigirAlturasDoPainel();   // a janela ou o arranjo podem ter encolhido o espaço (v8.11.0)
   atualizarBotaoArranjo();
+  // Colunas minimizadas (beta.26): a faixa do topo, as linguetas e o lugar delas
+  atualizarColunasMinimizadas();
   // A largura do mapa mudou: sem isto o Leaflet segue desenhando no tamanho antigo
   if (map) map.invalidateSize({ animate:false });
 }
@@ -9953,38 +9978,128 @@ if (!modoCampoAtivo){
   if (modulosRecolhidos().length) aplicarArranjo();
 }
 
-/* ---------------- Esconder o painel inteiro (8.38.0-beta.25) ----------------
-   Pedido do usuário, com print do painel: "quero poder minimizar a aba
-   completa, com todos os módulos dentro ou fora". O botão "Painel" do
-   cabeçalho esconde o painel E todas as colunas (estejam os módulos no
-   painel ou fora dele), o mapa fica com a tela toda e uma lingueta na borda
-   direita devolve tudo como estava. Guardado em `hg_painel_oculto`.
-   ⚠️ É só uma classe no body: o arranjo, as larguras e as alturas não são
-   tocados, então voltar é exato. As medidas que dependem das colunas
-   (`folgaDasColunas`) já descartam caixa de largura 0.
+/* ---------------- Minimizar colunas (8.38.0-beta.26) ----------------
+   Pedidos do usuário, em sequência: "minimizar a aba completa" (beta.25, um
+   botão para tudo) e, logo depois, "quero poder minimizar algumas abas
+   específicas, não todas juntas", com o botão geral "junto do menu".
+   Ficou assim (forma escolhida por ele: faixa no topo do cartão):
+   · cada coluna — o painel e as colunas 2 a 6 — tem uma faixa fina no alto
+     com o nome e um "—"; minimizada, vira uma lingueta na borda direita do
+     mapa com o nome dos módulos dela; clicar na lingueta devolve;
+   · no menu Exibição, "Minimizar painel e colunas" minimiza todas as que
+     estão à vista, e desligado devolve todas.
+   Guardado em `hg_colunas_minimizadas` (lista de LOCAIS).
+   ⚠️ Só classe no body (`min-painel`, `min-g1`…): o arranjo, as larguras e as
+   alturas não são tocados, então a coluna volta exata. `folgaDasColunas()`
+   já descarta caixa de largura 0.
+   ⚠️ É chamada também no FIM de aplicarArranjo() (as colunas mudam de
+   conteúdo e de lugar) — e aplicarArranjo roda na CARGA, antes desta seção
+   ser lida. Por isso tudo aqui é `function` e a chave é escrita por extenso
+   dentro delas, sem `var`/`const` de seção (lição da zona morta, CLAUDE §3).
    ⚠️ Tela estreita ignora: lá o painel fica embaixo do mapa, não em cima. */
-var CHAVE_PAINEL_OCULTO = 'hg_painel_oculto';
-function painelOculto(){ try{ return localStorage.getItem(CHAVE_PAINEL_OCULTO) === '1'; }catch(e){ return false; } }
-function ocultarPainel(ocultar, focar){
+function colunasMinimizadas(){
+  try{ const v = JSON.parse(localStorage.getItem('hg_colunas_minimizadas') || '[]'); return Array.isArray(v) ? v : []; }
+  catch(e){ return []; }
+}
+function guardarColunasMinimizadas(lista){
   try{
-    if (ocultar) localStorage.setItem(CHAVE_PAINEL_OCULTO, '1');
-    else localStorage.removeItem(CHAVE_PAINEL_OCULTO);
+    if (lista.length) localStorage.setItem('hg_colunas_minimizadas', JSON.stringify(lista));
+    else localStorage.removeItem('hg_colunas_minimizadas');
   }catch(e){}
-  document.body.classList.toggle('painel-oculto', ocultar);
-  const b = document.getElementById('painelBtn'), l = document.getElementById('linguetaPainel');
-  b.setAttribute('aria-pressed', String(ocultar));
-  b.title = ocultar ? 'Mostrar o painel e as colunas' : 'Esconder o painel e as colunas — o mapa fica com a tela toda';
-  b.querySelector('.painel-txt').textContent = ocultar ? 'Mostrar painel' : 'Painel';
-  l.hidden = !ocultar;
-  // O mapa mudou de largura: o Leaflet remede no quadro seguinte, com o
-  // layout novo valendo (e a gaveta solta é presa de novo dentro dele)
-  if (map) setTimeout(() => { map.invalidateSize({ animate:false }); if (pendAberta) pendAplicarPosicao(); }, 0);
-  if (focar) (ocultar ? l : b).focus();
+}
+function nomeDaColuna(local){ return local === 'painel' ? 'Painel' : 'Coluna ' + COLUNAS[local].nome.replace(/\D/g, ''); }
+// Colunas que existem na tela agora (com algum módulo, ou o painel)
+function colunasAVista(){ return LOCAIS.filter(l => l === 'painel' || !containerDe(l).hidden); }
+function nomesDosModulosEm(local){
+  return [...containerDe(local).querySelectorAll(':scope > .modulo-movel')]
+    .filter(v => !v.classList.contains('esperando'))      // escondido (4 sem paradas, Roteiro sem rota) não entra
+    .map(v => nomeDoModulo(v.dataset.modulo)).filter(Boolean);
+}
+function atualizarColunasMinimizadas(){
+  const caixa = document.getElementById('linguetasColunas');
+  if (!caixa || typeof modoCampoAtivo === 'undefined' || modoCampoAtivo) return;
+  let min = colunasMinimizadas();
+  const vista = colunasAVista();
+  // Coluna que ESVAZIOU (o módulo saiu dela) esquece que estava minimizada:
+  // senão a próxima coluna a nascer naquele lugar já nasceria escondida.
+  // ⚠️ Só em tela larga — no empilhado todas ficam "vazias" de mentira.
+  if (telaComportaGuia() && min.some(l => !vista.includes(l))){
+    min = min.filter(l => vista.includes(l));
+    guardarColunasMinimizadas(min);
+  }
+  LOCAIS.forEach(l => document.body.classList.toggle('min-' + l, min.includes(l)));
+  // Faixa do topo: uma por coluna, criada uma vez (o arranjo só reordena módulos)
+  LOCAIS.forEach(l => {
+    const el = containerDe(l);
+    let f = el.querySelector(':scope > .faixa-coluna');
+    if (!f){
+      f = document.createElement('div');
+      f.className = 'faixa-coluna';
+      f.innerHTML = '<span class="fc-nome"></span><button type="button" class="fc-min"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>';
+      f.querySelector('.fc-min').onclick = () => minimizarColuna(l, true);
+      el.insertBefore(f, el.firstChild);
+    }
+    const nome = nomeDaColuna(l);
+    f.querySelector('.fc-nome').textContent = nome;
+    const b = f.querySelector('.fc-min');
+    b.title = `Minimizar ${l === 'painel' ? 'o painel' : 'a ' + nome.toLowerCase()} — vira uma lingueta na borda direita do mapa`;
+    b.setAttribute('aria-label', `Minimizar ${l === 'painel' ? 'o painel' : 'a ' + nome.toLowerCase()}`);
+  });
+  // Linguetas, da direita para a esquerda da tela = de cima para baixo
+  const minVista = vista.filter(l => min.includes(l));
+  caixa.innerHTML = '';
+  minVista.forEach(l => {
+    const nomes = nomesDosModulosEm(l), nome = nomeDaColuna(l);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lingueta-col';
+    b.dataset.local = l;
+    const texto = nomes.length ? nomes.join(' · ') : nome;
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg><span class="lg-txt"></span>';
+    b.querySelector('.lg-txt').textContent = texto;
+    b.title = `Mostrar ${l === 'painel' ? 'o painel' : 'a ' + nome.toLowerCase()}${nomes.length ? ': ' + nomes.join(', ') : ''}`;
+    b.setAttribute('aria-label', b.title);
+    b.onclick = () => minimizarColuna(l, false);
+    caixa.appendChild(b);
+  });
+  caixa.hidden = !minVista.length;
+  // As linguetas encostam na borda direita do que está à VISTA: sem vidro o
+  // mapa termina onde começa a primeira coluna aberta
+  const main = document.querySelector('main').getBoundingClientRect();
+  const mapa = document.getElementById('map').getBoundingClientRect();
+  caixa.style.right = Math.max(0, vidroLigado() ? folgaDasColunas() : main.right - mapa.right) + 'px';
+  const tudo = vista.length && vista.every(l => min.includes(l));
+  document.querySelectorAll('[data-colunas-min-btn]').forEach(b => b.setAttribute('aria-checked', String(!!tudo)));
+}
+function minimizarColuna(local, minimizar){
+  const lista = colunasMinimizadas().filter(l => l !== local);
+  if (minimizar) lista.push(local);
+  guardarColunasMinimizadas(lista);
+  depoisDeMinimizar(minimizar ? null : local);
+}
+function minimizarTodas(minimizar){
+  guardarColunasMinimizadas(minimizar ? colunasAVista() : []);
+  depoisDeMinimizar(null);
+}
+function depoisDeMinimizar(devolvida){
+  atualizarColunasMinimizadas();
+  // O mapa mudou de largura: o Leaflet remede (e a gaveta solta é presa de
+  // novo dentro dele); a posição das linguetas depende do layout novo
+  if (map) map.invalidateSize({ animate:false });
+  if (pendAberta) pendAplicarPosicao();
+  atualizarColunasMinimizadas();
+  // Foco: a coluna devolvida recebe no "—" dela; minimizando, a lingueta nova
+  if (devolvida){ const b = containerDe(devolvida).querySelector('.fc-min'); if (b) b.focus({ preventScroll:true }); }
+  else { const l = document.querySelector('#linguetasColunas .lingueta-col:last-child'); if (l) l.focus(); }
 }
 if (!modoCampoAtivo){
-  document.getElementById('painelBtn').onclick = () => ocultarPainel(!document.body.classList.contains('painel-oculto'), true);
-  document.getElementById('linguetaPainel').onclick = () => ocultarPainel(false, true);
-  ocultarPainel(painelOculto(), false);
+  try{ localStorage.removeItem('hg_painel_oculto'); }catch(e){}   // o botão da beta.25 saiu
+  document.querySelectorAll('[data-colunas-min-btn]').forEach(b => {
+    b.addEventListener('click', () => minimizarTodas(b.getAttribute('aria-checked') !== 'true'));
+  });
+  window.addEventListener('resize', atualizarColunasMinimizadas);
+  atualizarColunasMinimizadas();
+  if (colunasMinimizadas().length && map) map.invalidateSize({ animate:false });
 }
 
 /* ---------------- Voltar para a origem (v6.3) ----------------

@@ -104,7 +104,7 @@ aplicado **por último** ali dentro, porque ele manda no vidro e nas janelas.
 | padrão de uma ou duas colunas | `O padrão de abertura depende do TAMANHO DA TELA` | `LARGURA_DUAS_COLUNAS`, `abreEmDuasColunas`, `textoDoArranjoNormal` |
 | abrir/fechar o Roteiro | `O Roteiro nasce fechado (v8.18.0)` | `roteiroAberto`, `aplicarRoteiroRecolhido` |
 | recolher os outros módulos (só na beta, beta.24) | `Recolher qualquer módulo (8.38.0-beta.24)` (logo depois do Roteiro) | `MODULOS_RECOLHIVEIS`, `aplicarModulosRecolhidos`, `alternarModuloRecolhido` (chevron criado pelo JS; refaz o arranjo e a divisória 3↔4) |
-| esconder o painel inteiro e as colunas (só na beta, beta.25) | `Esconder o painel inteiro (8.38.0-beta.25)` (logo depois do recolher módulos) | `ocultarPainel`, `painelOculto` (classe `painel-oculto` no body; botão `#painelBtn` no cabeçalho, lingueta `#linguetaPainel`; só tela ≥761px) |
+| minimizar uma coluna (o painel ou a 2…6) ou todas (só na beta, beta.26) | `Minimizar colunas (8.38.0-beta.26)` (logo depois do recolher módulos) | `atualizarColunasMinimizadas` (faixa `.faixa-coluna` com "—" no topo de cada coluna, linguetas em `#linguetasColunas`; chamada no fim de `aplicarArranjo`), `minimizarColuna`, `minimizarTodas` (linha "Minimizar painel e colunas" do menu Exibição); classes `min-painel`, `min-g1`… no body; só tela ≥761px |
 | gaveta de pendências recolhida na lingueta (só na beta, beta.24) | `Gaveta RECOLHIDA na borda` (antes de `abrirPendencias`) | `pendRecolher`, `pendAtualizarLingueta`, `pendRecolhida` (cartão sai por `visibility`; lingueta some em tela estreita) |
 | o "?" do envio e o aviso de formato | `O estado do formato mora no PRÓPRIO "?"` | `atualizarResumoDoEnvio` |
 | alturas dentro das colunas | `Espaço dividido entre os módulos 3 e 4` | `alturasGuardadas`, `atualizarModulosNasColunas` |
@@ -167,7 +167,7 @@ diaRotaEscolhido 'hoje' | 'proximo' — o dia da rota, o MESMO para todas as aba
 | `hg_voltar_origem` | o interruptor de retorno |
 | `hg_zoom_parada` | zoom ao clicar na parada |
 | `hg_roteiro_aberto` | o módulo Roteiro aberto (ausente = fechado, que é o padrão) |
-| `hg_painel_oculto` | **só na beta (beta.25)**: `1` = painel e colunas escondidos (botão "Painel" do cabeçalho); ausente = à vista |
+| `hg_colunas_minimizadas` | **só na beta (beta.26)**: lista das colunas minimizadas (`["painel","g1",…]`); ausente = todas à vista. Coluna que esvazia sai da lista. (A `hg_painel_oculto` da beta.25 é apagada ao abrir) |
 | `hg_modulos_recolhidos` | **só na beta (beta.24)**: lista dos módulos fechados (`["m1","m2",…]`); ausente = todos abertos. O Roteiro segue com a chave dele |
 | `hg_largura_painel`, `hg_largura_guia`, `hg_largura_guia2`…`hg_largura_guia5` | larguras (painel e as cinco colunas, v8.30.0) |
 | `hg_alturas_modulos` | alturas do checklist e das paradas no painel |

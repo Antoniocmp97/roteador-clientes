@@ -2378,6 +2378,16 @@ Ainda em aberto:
   divisórias por classe no body (com !important, porque aplicarArranjo mexe no
   `hidden` das colunas a cada resize); lingueta na borda direita devolve. O
   arranjo não é tocado, então volta exato. Só em tela ≥761px.
+  **beta.26, logo depois: "havia entendido errado, o botão pode ficar junto do
+  menu, e também quero poder minimizar algumas abas específicas, não todas
+  juntas"** ("abas" = as colunas/cartões; perguntado e escolhido: chave geral
+  DENTRO do menu Exibição e, por coluna, uma FAIXA no topo do cartão com "—").
+  O botão do cabeçalho saiu. Cada coluna minimizada vira uma lingueta na borda
+  direita do que está à vista, com o nome dos módulos dela
+  (`hg_colunas_minimizadas`). ⚠️ `atualizarColunasMinimizadas` roda no fim de
+  `aplicarArranjo`, que roda na CARGA antes da seção: só `function`, chave
+  escrita por extenso. ⚠️ Coluna que esvazia sai da lista (só em tela larga),
+  senão a próxima a nascer ali viria escondida.
 - **Agentes do projeto (29/11/2026)**, em `.claude/agents/`: **`testador`**
   (exercita o app no navegador embutido, nos dois estados do modo leve, e
   devolve passou/falhou com número medido) e **`usabilidade`** (revisa como quem

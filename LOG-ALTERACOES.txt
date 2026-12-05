@@ -8922,3 +8922,28 @@ COMPARACAO-PAINEIS-E-PENDENCIAS.html (fora do repo); escolha dele: ponto 1 = C.
   modo leve igual; janelas soltas 2 → 0 → 2; lembrado ao recarregar; a 375 px
   o botão e a lingueta somem e o painel aparece; ausente na tela do campo;
   console limpo.
+
+--------------------------------------------------------
+[05/12/2026] Beta 8.38.0-beta.26 — minimizar cada coluna, e a chave geral no menu
+--------------------------------------------------------
+Retorno do usuário sobre a beta.25: "havia entendido errado, o botão pode
+ficar junto do menu, e também quero poder minimizar algumas abas
+específicas, não todas juntas". Perguntado e escolhido: chave geral dentro
+do menu Exibição; por coluna, faixa fina no topo do cartão.
+- Saiu o botão "Painel" do cabeçalho (e a chave hg_painel_oculto, apagada ao
+  abrir). Entrou no menu Exibição, em "Organização da tela", a linha
+  "Minimizar painel e colunas" (minimiza todas as que estão à vista;
+  desligada, devolve todas).
+- Cada coluna (o painel e as colunas 2 a 6) ganhou uma faixa fina no topo com
+  o nome ("Painel", "Coluna 2"…) e um "—". Minimizada, a coluna some (com a
+  divisória e, nas janelas soltas, o puxador e o canto) e vira uma lingueta
+  na borda direita do que está à vista, com o nome dos módulos dela
+  ("Clientes · Origem · Rota"). Clique na lingueta devolve. Guardado em
+  hg_colunas_minimizadas; coluna que esvazia sai da lista.
+- Testado a 1600: minimizar só a coluna 2 (lingueta encosta no painel, a
+  352 px da borda), só o painel (a coluna 2 vai para a borda e a lingueta
+  encosta nela), as duas, devolver uma, menu liga/desliga e acompanha o
+  estado; lembrado ao recarregar; vidro desligado (mapa 1233 → 1600 com tudo
+  minimizado → 886 de volta); modo leve; janelas soltas (puxador some junto,
+  2 → 1 → 2); a 375 px faixa, linguetas e linha do menu somem e o painel
+  aparece; a 1280 a linha no menu; console limpo.
