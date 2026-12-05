@@ -883,6 +883,30 @@
     .gaveta-pend{position:fixed; top:auto; left:8px; right:8px; bottom:8px; width:auto; max-height:70vh;}
     body.pend-aberta .leaflet-top.leaflet-left{left:0;}
   }
+  /* Gaveta RECOLHIDA (beta.24): o cartão sai por visibility — guarda a
+     rolagem, ao contrário de display — e uma lingueta fica na borda esquerda
+     do mapa, com o número de entregas e a bolinha de cidade pronta. Opaca,
+     sem borrão nem animação: igual com o modo leve. */
+  body.pend-recolhida .gaveta-pend{visibility:hidden; pointer-events:none;}
+  .lingueta-pend{position:absolute; left:0; top:84px; z-index:1100; display:flex; flex-direction:column; align-items:center; gap:8px;
+               padding:12px 6px; min-width:32px; background:var(--panel); color:var(--amber); cursor:pointer;
+               border:1px solid var(--amber-dim); border-left:none; border-radius:0 10px 10px 0;
+               box-shadow:0 6px 18px var(--sombra); font:600 11.5px Inter,sans-serif;}
+  .lingueta-pend:hover, .lingueta-pend:focus-visible{border-color:var(--amber); background:var(--hover);}
+  .lingueta-pend:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
+  .lingueta-pend .lg-txt{writing-mode:vertical-rl; transform:rotate(180deg); letter-spacing:.3px;}
+  .lingueta-pend .pend-dot{position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%;
+               background:var(--danger); box-shadow:0 0 0 2px var(--ink);}
+  /* O zoom do Leaflet volta para perto da borda, ao lado da lingueta */
+  body.pend-aberta.pend-recolhida .leaflet-top.leaflet-left{left:34px !important;}
+  @media (max-width:760px){
+    /* Em tela estreita a gaveta é a faixa de baixo e o painel rola por baixo
+       dela: uma lingueta fixa tamparia o painel (medido a 375px: cobria o
+       "Voltar para a origem"). Quem devolve a gaveta é a aba "Pendências" do
+       cabeçalho, que já mostra o número e a bolinha. */
+    .lingueta-pend{display:none !important;}
+    body.pend-aberta.pend-recolhida .leaflet-top.leaflet-left{left:0 !important;}
+  }
 
   /* Faixa de "tem planejamento guardado" (v8.5.0). Fica entre o cabeçalho e o
      mapa, aparece só quando há o que restaurar e some assim que a pessoa
@@ -1847,6 +1871,19 @@
      simplesmente troca de lado, sem nada esperando `transitionend`. */
   #roteiroAbrirBtn svg{transition:transform .15s;}
   .readout:not(.recolhido) #roteiroAbrirBtn svg{transform:rotate(180deg);}
+  /* Recolher QUALQUER módulo (beta.24, ponto 1C da COMPARACAO-PAINEIS-E-
+     PENDENCIAS.html): o mesmo gesto do Roteiro em Clientes, Origem, Rota,
+     Selecionar paradas e Ordem da viagem. Fechado, sobra só a linha do título
+     — os outros ícones do título também saem, porque abririam um painel
+     escondido. É `display` direto, sem animação a esperar (modo leve). */
+  .modulo-corpo.recolhido > :not(.field-label){display:none !important;}
+  .modulo-corpo.recolhido > .field-label{margin-bottom:0;}
+  .modulo-corpo.recolhido > .field-label .titulo-acoes > :not(.btn-recolher){display:none !important;}
+  .btn-recolher svg{transition:transform .15s;}
+  .modulo-corpo:not(.recolhido) > .field-label .btn-recolher svg{transform:rotate(180deg);}
+  /* No painel a section é display:contents: o módulo fechado precisa de um
+     respiro próprio para não grudar no de baixo */
+  .console > .modulo-movel > .modulo-corpo.recolhido{padding-bottom:2px;}
 
   .leaflet-container{background:var(--map-bg);font-family:'Inter',sans-serif;}
   /* Tema escuro do mapa (v3.2). Os ladrilhos continuam sendo os do Esri; o que
@@ -2528,6 +2565,9 @@
     <!-- Pendências (v8.36.0): gaveta à esquerda do mapa, aberta pela aba
          "Pendências" do cabeçalho. Desenhada por pendRender(). -->
     <aside class="gaveta-pend" id="gavetaPend" hidden aria-label="Entregas pendentes"></aside>
+    <!-- A gaveta recolhida (beta.24): lingueta na borda esquerda do mapa.
+         Desenhada por pendAtualizarLingueta(). -->
+    <button type="button" class="lingueta-pend" id="linguetaPend" hidden onclick="pendRecolher(false)"></button>
     <!-- Colunas auxiliares (v4.4; até cinco desde a v8.30.0). Ordem na tela:
          mapa · … · coluna 3 · coluna 2 · painel. Cada uma só aparece quando
          tem algum módulo dentro, e não há buraco: se uma esvazia, as da
@@ -2966,7 +3006,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.23';
+const VERSAO = '8.38.0-beta.24';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -5313,6 +5353,8 @@ var pendMenu = null;                  // id da entrega com o menu "⋯" aberto (
 var pendArrasto = null;               // {id, ...} enquanto uma pendência é arrastada
 var pendRenderAdiado = false;         // pedido de desenho que chegou no meio do arraste
 var SVG_PEND_X  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+var SVG_PEND_RECOLHER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>';
+var pendRecolhida = false;            // gaveta recolhida na lingueta da borda (beta.24)
 
 function pendLer(){
   if (pendItens) return pendItens;
@@ -5395,7 +5437,8 @@ function abaPendencias(){
   b.className = 'aba aba-pend' + (pendAberta ? ' aberta' : '');
   b.setAttribute('aria-expanded', String(pendAberta));
   b.innerHTML = 'Pendências' + (n ? `<span class="pend-cnt">${n}</span>` : '') + '<i class="pend-dot" hidden></i>';
-  b.onclick = () => abrirPendencias(!pendAberta);
+  // Recolhida, a aba do cabeçalho DEVOLVE a gaveta, em vez de fechá-la
+  b.onclick = () => (pendAberta && pendRecolhida) ? pendRecolher(false) : abrirPendencias(!pendAberta);
   pendSinalNaAba(b);
   return b;
 }
@@ -5410,7 +5453,8 @@ function pendSinalNaAba(b){
   const n = pendAbertas().length, prontas = regioes().filter(r => r.pronta);
   const dot = b.querySelector('.pend-dot');
   if (dot) dot.hidden = !prontas.length;
-  b.title = pendAberta ? 'Fechar as pendências'
+  b.title = (pendAberta && pendRecolhida) ? 'Mostrar a gaveta de pendências'
+    : pendAberta ? 'Fechar as pendências'
     : `Entregas pendentes${n ? ` (${n} em aberto)` : ''}` +
       (prontas.length ? `\n${prontas.length === 1 ? 'Cidade pronta' : 'Cidades prontas'}: ${prontas.map(r => r.cidade || 'sem cidade').join(', ')}` : '') +
       '\nLançar, agrupar por cidade ou proximidade e mandar para a rota de um técnico';
@@ -5438,6 +5482,7 @@ function pendPosGuardada(){ try{ return JSON.parse(localStorage.getItem(CHAVE_GA
 function pendGavetaSolta(){ return !window.matchMedia('(max-width:760px)').matches && !!pendPosGuardada(); }
 function pendFolgaEsquerda(){
   if (window.matchMedia('(max-width:760px)').matches) return 40;
+  if (pendRecolhida) return 60;
   return pendGavetaSolta() ? 40 : 380;
 }
 /* Limites da gaveta solta, nas coordenadas do pai dela: a área VISÍVEL do
@@ -5462,8 +5507,44 @@ function pendAplicarPosicao(){
   gav.style.left = x + 'px'; gav.style.top = y + 'px'; gav.style.bottom = 'auto'; gav.style.height = h + 'px';
 }
 window.addEventListener('resize', () => { if (pendAberta) pendAplicarPosicao(); });
+/* ---- Gaveta RECOLHIDA na borda (beta.24, ponto 1C da COMPARACAO-PAINEIS-E-
+   PENDENCIAS.html) ----
+   Diferente de fechar (✕): a gaveta continua "aberta" para o resto do app —
+   entregas e áreas seguem no mapa, a barra de desenho continua — e só o
+   cartão sai da frente, trocado por uma lingueta na borda esquerda do mapa
+   com o número de entregas. Um clique nela (ou na aba do cabeçalho) devolve
+   a gaveta como estava, na mesma rolagem.
+   ⚠️ O cartão sai por `visibility`, e não por `display`: escondido com
+   display, a área que rola volta a 0 e o próximo pendRender() (que guarda a
+   rolagem lendo scrollTop) a perderia. E nada espera animação (modo leve). */
+function pendRecolher(recolher){
+  if (!pendAberta) recolher = false;
+  pendRecolhida = recolher;
+  document.body.classList.toggle('pend-recolhida', recolher);
+  pendAtualizarLingueta();
+  renderAbas();
+  if (recolher){ const l = document.getElementById('linguetaPend'); if (l) l.focus(); }
+  else {
+    pendAplicarPosicao();
+    // ⚠️ preventScroll: o botão mora no topo da área que rola, e o foco comum
+    // rolaria a gaveta de volta ao começo — perdendo justamente o "como estava"
+    const alvo = document.querySelector('.gaveta-pend [data-pend-recolher]'); if (alvo) alvo.focus({ preventScroll:true });
+  }
+}
+function pendAtualizarLingueta(){
+  const l = document.getElementById('linguetaPend'); if (!l) return;
+  l.hidden = !(pendAberta && pendRecolhida);
+  if (l.hidden) return;
+  const n = pendAbertas().length;
+  const prontas = (cacheFechado && typeof DATAS_FIXAS !== 'undefined') ? regioes().filter(r => r.pronta).length : 0;
+  l.innerHTML = `<span class="lg-txt">Pendências</span>${n ? `<span class="pend-cnt">${n}</span>` : ''}${prontas ? '<i class="pend-dot"></i>' : ''}`;
+  l.title = `Mostrar a gaveta de pendências${n ? ` (${n} em aberto)` : ''}` +
+            (prontas ? `\n${prontas === 1 ? '1 cidade pronta' : prontas + ' cidades prontas'}` : '');
+  l.setAttribute('aria-label', `Mostrar as pendências${n ? `, ${n} em aberto` : ''}`);
+}
 function abrirPendencias(abrir){
   pendAberta = abrir;
+  if (pendRecolhida){ pendRecolhida = false; document.body.classList.remove('pend-recolhida'); }
   document.body.classList.toggle('pend-aberta', abrir);
   renderAbas();
   pendRender();
@@ -6343,6 +6424,7 @@ function pendRender(){
   if (!gav) return;
   if (pendArrasto){ pendRenderAdiado = true; return; }
   gav.hidden = !pendAberta;
+  pendAtualizarLingueta();
   if (!pendAberta){ regDestaque = null; regTodas = false; }   // os perímetros ficam até serem desligados ou a gaveta fechar
   pendDesenharNoMapa();
   if (!pendAberta) return;
@@ -6503,6 +6585,7 @@ function pendRender(){
     <div class="gp-tit"><span>Pendências <small>· ${abertas.length} em aberto${abertas.length - livresN ? ` · ${abertas.length - livresN} já numa rota` : ''}</small></span>
       <span class="gp-tit-acoes">${livresN ? `<button class="gp-link${pendManualAberto ? ' ligado' : ''}" type="button" data-pend-manual aria-expanded="${pendManualAberto}" title="Dividir as entregas em rotas por proximidade">À mão</button>` : ''}
       <button class="gp-link${pendCfgAberta ? ' ligado' : ''}" type="button" data-pend-cfg aria-expanded="${pendCfgAberta}">Configurar</button>
+      <button class="gp-fechar" type="button" data-pend-recolher title="Recolher na borda — as entregas continuam no mapa" aria-label="Recolher as pendências na borda">${SVG_PEND_RECOLHER}</button>
       <button class="gp-fechar" type="button" data-pend-fechar title="Fechar" aria-label="Fechar as pendências">${SVG_PEND_X}</button></span></div>
     ${cfgHtml}
     <div class="gp-linha"><input type="search" id="pendBusca" placeholder="${temBase ? 'Lançar: buscar cliente…' : 'Carregue a base de clientes para lançar'}"
@@ -6669,6 +6752,7 @@ if (!modoCampoAtivo){
     const t = ev.target.closest('button, [data-pend-lancar]');
     if (!t) return;
     if (t.hasAttribute('data-pend-fechar')) return abrirPendencias(false);
+    if (t.hasAttribute('data-pend-recolher')) return pendRecolher(true);
     if (t.hasAttribute('data-pend-desfazer')) return pendDesfazerUltima();
     if (t.hasAttribute('data-pend-sugerir')) return pendSugerir(+document.getElementById('pendK').value);
     if (t.hasAttribute('data-pend-manual')){ pendManualAberto = !pendManualAberto; return pendRender(); }
@@ -8124,8 +8208,11 @@ function aplicarArranjo(){
   // A divisória 3<->4 do painel mora no topo do módulo 4 e reparte a altura com
   // o 3: só faz sentido com o 4 logo abaixo do 3. Fora disso, cada um usa o
   // puxador próprio (a marca abaixo é o que faz o do 3 aparecer).
+  // ⚠️ beta.24: com um dos dois RECOLHIDO também não — a divisória repartiria
+  // a altura entre uma lista e um título. Cada um fica com o puxador próprio.
   const i3 = chaves.painel.indexOf('m3');
-  document.body.classList.toggle('sem-divisoria-34', !(i3 >= 0 && chaves.painel[i3 + 1] === 'm4'));
+  const algumRecolhido = corpoDoModulo('m3').classList.contains('recolhido') || corpoDoModulo('m4').classList.contains('recolhido');
+  document.body.classList.toggle('sem-divisoria-34', !(i3 >= 0 && chaves.painel[i3 + 1] === 'm4') || algumRecolhido);
 
   // Posição e tamanho das janelas (v8.4.0), ou as larguras da fila de sempre —
   // a coluna que apareceu pode não caber com a largura guardada
@@ -9752,6 +9839,82 @@ if (!modoCampoAtivo){
     aplicarRoteiroRecolhido();
     atualizarModulosNasColunas();   // entra ou sai da divisão de altura da coluna
   };
+}
+
+/* ---------------- Recolher qualquer módulo (8.38.0-beta.24) ----------------
+   Pedido do usuário ("implementar a opção de diminuir as abas abertas"), na
+   forma que ele escolheu: ponto 1C da COMPARACAO-PAINEIS-E-PENDENCIAS.html.
+   O chevron do Roteiro passa a existir em todo módulo; fechado, ele vira a
+   linha do título e sai da divisão de altura da coluna (`elasticosVisiveis`
+   já descarta `.recolhido`). Numa COLUNA, quem carregou a base e marcou a
+   origem fecha os dois e a lista de clientes ganha a altura.
+   ⚠️ No PAINEL não: lá as listas têm altura própria (puxador, `--altura-*`)
+   e o painel rola, então o espaço liberado fica embaixo — medido pelo
+   testador em 05/12: m3 com 412 px antes e depois de fechar m1/m2/m5.
+   ⚠️ O Roteiro continua com a chave e o padrão dele (`hg_roteiro_aberto`,
+   nasce fechado). Os outros nascem ABERTOS e a lista dos fechados fica em
+   `hg_modulos_recolhidos` — guardada, como as outras escolhas de exibição.
+   ⚠️ O chevron é criado pelo JS e os botões que já estavam à direita do
+   título vão para dentro do mesmo `.titulo-acoes` (eles são MOVIDOS, não
+   copiados: id e eventos continuam os mesmos). */
+var CHAVE_RECOLHIDOS = 'hg_modulos_recolhidos';
+var MODULOS_RECOLHIVEIS = ['m1', 'm2', 'm5', 'm3', 'm4'];
+function modulosRecolhidos(){
+  try{ const v = JSON.parse(localStorage.getItem(CHAVE_RECOLHIDOS) || '[]'); return Array.isArray(v) ? v : []; }
+  catch(e){ return []; }
+}
+function nomeDoModulo(k){
+  const t = corpoDoModulo(k).querySelector(':scope > .field-label');
+  return t ? t.firstElementChild.textContent.replace(/[✓\d()]/g, '').trim() : 'módulo';
+}
+function aplicarModulosRecolhidos(){
+  const fechados = modulosRecolhidos();
+  MODULOS_RECOLHIVEIS.forEach(k => {
+    const fechado = fechados.includes(k), corpo = corpoDoModulo(k);
+    vagaDoModulo(k).classList.toggle('recolhido', fechado);
+    corpo.classList.toggle('recolhido', fechado);
+    const b = corpo.querySelector('.btn-recolher');
+    if (!b) return;
+    const nome = nomeDoModulo(k);
+    b.setAttribute('aria-expanded', fechado ? 'false' : 'true');
+    b.setAttribute('aria-label', (fechado ? 'Abrir ' : 'Recolher ') + nome);
+    b.title = fechado ? `Abrir ${nome}` : `Recolher ${nome} — fica só o título`;
+  });
+}
+function alternarModuloRecolhido(k){
+  const lista = modulosRecolhidos(), i = lista.indexOf(k);
+  if (i >= 0) lista.splice(i, 1); else lista.push(k);
+  try{
+    if (lista.length) localStorage.setItem(CHAVE_RECOLHIDOS, JSON.stringify(lista));
+    else localStorage.removeItem(CHAVE_RECOLHIDOS);
+  }catch(e){}
+  aplicarModulosRecolhidos();
+  // aplicarArranjo, e não só atualizarModulosNasColunas: além da divisão de
+  // altura das colunas, ele refaz a regra da divisória 3↔4 do painel
+  aplicarArranjo();
+}
+if (!modoCampoAtivo){
+  MODULOS_RECOLHIVEIS.forEach(k => {
+    const titulo = corpoDoModulo(k).querySelector(':scope > .field-label');
+    if (!titulo) return;
+    let acoes = titulo.querySelector(':scope > .titulo-acoes');
+    if (!acoes){
+      acoes = document.createElement('span');
+      acoes.className = 'titulo-acoes';
+      [...titulo.children].slice(1).forEach(el => acoes.appendChild(el));
+      titulo.appendChild(acoes);
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-titulo btn-recolher';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>';
+    b.onclick = () => alternarModuloRecolhido(k);
+    acoes.appendChild(b);
+  });
+  aplicarModulosRecolhidos();
+  // O arranjo da carga foi aplicado antes daqui: com algum módulo fechado, as
+  // alturas e a divisória 3↔4 têm de ser refeitas já sabendo disso
+  if (modulosRecolhidos().length) aplicarArranjo();
 }
 
 /* ---------------- Voltar para a origem (v6.3) ----------------

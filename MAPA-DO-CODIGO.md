@@ -103,6 +103,8 @@ aplicado **por último** ali dentro, porque ele manda no vidro e nas janelas.
 | ordem em que os módulos nascem | `MODULOS` / `ORDEM_PADRAO` | `arranjoNormal` |
 | padrão de uma ou duas colunas | `O padrão de abertura depende do TAMANHO DA TELA` | `LARGURA_DUAS_COLUNAS`, `abreEmDuasColunas`, `textoDoArranjoNormal` |
 | abrir/fechar o Roteiro | `O Roteiro nasce fechado (v8.18.0)` | `roteiroAberto`, `aplicarRoteiroRecolhido` |
+| recolher os outros módulos (só na beta, beta.24) | `Recolher qualquer módulo (8.38.0-beta.24)` (logo depois do Roteiro) | `MODULOS_RECOLHIVEIS`, `aplicarModulosRecolhidos`, `alternarModuloRecolhido` (chevron criado pelo JS; refaz o arranjo e a divisória 3↔4) |
+| gaveta de pendências recolhida na lingueta (só na beta, beta.24) | `Gaveta RECOLHIDA na borda` (antes de `abrirPendencias`) | `pendRecolher`, `pendAtualizarLingueta`, `pendRecolhida` (cartão sai por `visibility`; lingueta some em tela estreita) |
 | o "?" do envio e o aviso de formato | `O estado do formato mora no PRÓPRIO "?"` | `atualizarResumoDoEnvio` |
 | alturas dentro das colunas | `Espaço dividido entre os módulos 3 e 4` | `alturasGuardadas`, `atualizarModulosNasColunas` |
 | link do roteiro | `Identificador do roteiro` / `Compressão do link` | `montarRoteiro`, `lerRoteiroCompacto` |
@@ -164,6 +166,7 @@ diaRotaEscolhido 'hoje' | 'proximo' — o dia da rota, o MESMO para todas as aba
 | `hg_voltar_origem` | o interruptor de retorno |
 | `hg_zoom_parada` | zoom ao clicar na parada |
 | `hg_roteiro_aberto` | o módulo Roteiro aberto (ausente = fechado, que é o padrão) |
+| `hg_modulos_recolhidos` | **só na beta (beta.24)**: lista dos módulos fechados (`["m1","m2",…]`); ausente = todos abertos. O Roteiro segue com a chave dele |
 | `hg_largura_painel`, `hg_largura_guia`, `hg_largura_guia2`…`hg_largura_guia5` | larguras (painel e as cinco colunas, v8.30.0) |
 | `hg_alturas_modulos` | alturas do checklist e das paradas no painel |
 | `hg_arranjo_modulos` | o arranjo guardado pela linha "Guardar esta organização" do menu Exibição (era o disquete até a v8.24.2) |

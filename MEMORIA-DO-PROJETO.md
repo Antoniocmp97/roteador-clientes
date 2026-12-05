@@ -2356,6 +2356,20 @@ Ainda em aberto:
   delas muda a v8.36.0: o quadradinho da pendência passa a contar **dias
   úteis** (D11). A configuração de "vai junto" **nasce vazia** (exemplo dele:
   Turvo vai junto com Araranguá; o resto ele configura).
+- **Recolher módulos e a gaveta (beta.24, 05/12/2026)** — pedido "diminuir as
+  abas abertas" (ele chama de "abas" os módulos e a gaveta). Proposta em
+  `COMPARACAO-PAINEIS-E-PENDENCIAS.html` (fora do repo) com três partes; ele
+  escolheu **1C** e só ela foi feita. ⚠️ **Partes 2 (redimensionar conforme o
+  monitor: bordas + tamanho Compacto/Normal/Amplo, recomendada a C) e 3 (polir
+  a gaveta: recomendada a A "Arrumada") esperam a escolha dele.**
+  Feito: chevron em todo módulo (`hg_modulos_recolhidos`, padrão aberto; o
+  Roteiro segue com a chave dele) e gaveta recolhida numa lingueta na borda
+  esquerda (`pendRecolher`). ⚠️ O cartão sai por `visibility`, não `display`:
+  com display a área que rola volta a 0 e o pendRender seguinte perde a
+  rolagem. ⚠️ Ao devolver, foco com `preventScroll` — o foco comum no botão do
+  topo rolava a gaveta de volta ao começo (pego no teste). ⚠️ Em tela estreita
+  não há lingueta: fixa no canto, tampava o painel; a aba do cabeçalho devolve.
+  ⚠️ A divisória 3↔4 do painel sai com qualquer um dos dois recolhido.
 - **Agentes do projeto (29/11/2026)**, em `.claude/agents/`: **`testador`**
   (exercita o app no navegador embutido, nos dois estados do modo leve, e
   devolve passou/falhou com número medido) e **`usabilidade`** (revisa como quem

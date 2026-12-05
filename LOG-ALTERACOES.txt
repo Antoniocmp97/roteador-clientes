@@ -8881,3 +8881,29 @@ Relatado pelo usuário depois de usar a beta.22:
   ✋ com arraste real moveu; Esc em Cantos (3 cantos fecha, 2 cancela, de novo
   solta e mantém a área); Espaço na busca vira texto; modo leve (0 animações);
   console limpo.
+
+--------------------------------------------------------
+[05/12/2026] Beta 8.38.0-beta.24 — recolher módulos e a gaveta de pendências
+--------------------------------------------------------
+Pedido do usuário: "diminuir as abas abertas". Proposta visual em
+COMPARACAO-PAINEIS-E-PENDENCIAS.html (fora do repo); escolha dele: ponto 1 = C.
+- Todo módulo (Clientes, Origem, Rota, Selecionar paradas, Ordem da viagem)
+  ganhou o chevron que só o Roteiro tinha. Fechado, fica só a linha do título
+  (os outros ícones do título somem junto) e sai da divisão de altura da
+  coluna. A escolha fica guardada (hg_modulos_recolhidos); padrão: abertos.
+  O Roteiro continua com a chave e o padrão dele (nasce fechado).
+- No painel, com Selecionar paradas ou Ordem da viagem fechado, a divisória
+  3↔4 sai e cada um usa o puxador próprio.
+- Gaveta de Pendências: botão "Recolher na borda" (‹) ao lado do ✕. Diferente
+  de fechar: entregas e áreas seguem no mapa e uma lingueta na borda esquerda
+  mostra "Pendências" com o número e a bolinha de cidade pronta. Clique na
+  lingueta ou na aba do cabeçalho devolve a gaveta na mesma rolagem. Em tela
+  estreita não há lingueta (tamparia o painel): a aba do cabeçalho devolve.
+- Corrigido no teste: o foco no botão de recolher rolava a gaveta ao topo ao
+  devolvê-la (agora preventScroll); a divisória 3↔4 aparecia com o 3 fechado.
+- Testado: 1600×900 (duas colunas) e 1280×800 (tudo no painel); recolher e
+  abrir cada módulo, altura da coluna (Ordem da viagem 18 → 731 px com o 3
+  fechado), lembrado ao recarregar; lingueta com contador atualizando ao lançar,
+  rolagem 250 px mantida, zoom do Leaflet a 34 px; aba do cabeçalho devolve;
+  ✕ e reabrir voltam ao normal; modo leve ligado e desligado; 375 px; console
+  limpo.
