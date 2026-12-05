@@ -2370,6 +2370,14 @@ Ainda em aberto:
   topo rolava a gaveta de volta ao começo (pego no teste). ⚠️ Em tela estreita
   não há lingueta: fixa no canto, tampava o painel; a aba do cabeçalho devolve.
   ⚠️ A divisória 3↔4 do painel sai com qualquer um dos dois recolhido.
+  ⚠️ No PAINEL, fechar módulos não faz a lista crescer (as listas de lá têm
+  altura própria e o painel rola) — só nas colunas. Medido pelo testador.
+  **beta.25, no mesmo dia (print dele do painel com espaço vazio): "minimizar a
+  aba completa, com todos os módulos dentro ou fora"** → botão "Painel" no
+  cabeçalho (`ocultarPainel`, `hg_painel_oculto`) esconde painel + colunas +
+  divisórias por classe no body (com !important, porque aplicarArranjo mexe no
+  `hidden` das colunas a cada resize); lingueta na borda direita devolve. O
+  arranjo não é tocado, então volta exato. Só em tela ≥761px.
 - **Agentes do projeto (29/11/2026)**, em `.claude/agents/`: **`testador`**
   (exercita o app no navegador embutido, nos dois estados do modo leve, e
   devolve passou/falhou com número medido) e **`usabilidade`** (revisa como quem

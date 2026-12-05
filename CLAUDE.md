@@ -7,7 +7,7 @@
 > da versão "v8.xx" ou da funcionalidade) e leia só a seção que importa —
 > **nunca o arquivo inteiro**.
 >
-> **Última atualização:** 05/12/2026 — site **v8.37.0**; beta **8.38.0-beta.24**.
+> **Última atualização:** 05/12/2026 — site **v8.37.0**; beta **8.38.0-beta.25**.
 
 ---
 
@@ -110,14 +110,14 @@ o dia do escritório. Empresa em Criciúma/SC. Interface em português do Brasil
   feriados por município, pendências (gaveta com lançamento, agrupamento por
   proximidade, envio para técnico, baixa), módulos móveis em até 6 colunas,
   vidro/modo leve/janelas soltas. Detalhe de cada uma na memória (§2 de lá).
-- **Beta (8.38.0-beta.24) — regiões prontas + área desenhada à mão (✎) + recolher módulos e gaveta** (`REQUISITOS-REGIOES.md`,
+- **Beta (8.38.0-beta.25) — regiões prontas + área desenhada à mão (✎) + recolher módulos e gaveta** (`REQUISITOS-REGIOES.md`,
   decisões D1–D19): lista por cidade, cidade pronta por X entregas ou N dias
   úteis, "vai junto", adiar, Montar rota/Dividir, perímetro da cidade e
   "Todas as áreas", gaveta com vidro e móvel (puxador), ordem à mão e mover de
   cidade pela alça, vão de encaixe, encaixar entrega na rota (botão ou arraste
   até a Ordem da viagem), menu "⋯", Desfazer em pilha (baixa, exclusão,
-  encaixe, mudança de cidade, Mandar, Adiar), chevron em todo módulo e gaveta
-  recolhida numa lingueta (beta.24, ponto 1C da `COMPARACAO-PAINEIS-E-PENDENCIAS.html`;
+  encaixe, mudança de cidade, Mandar, Adiar), chevron em todo módulo, gaveta
+  recolhida numa lingueta e botão "Painel" que esconde painel + colunas (beta.25) (beta.24, ponto 1C da `COMPARACAO-PAINEIS-E-PENDENCIAS.html`;
   os pontos **2 — redimensionar conforme o monitor** e **3 — polir a gaveta**
   da mesma página ainda esperam a escolha dele). ⚠️ O usuário quer, no futuro,
   **alargar a gaveta** ("deixar mais fluido") e **alças para ajustar as formas** da área desenhada (opção C da COMPARACAO-FERRAMENTAS-AREA.html, adiada em 01/12/2026). Para levar ao site: diff

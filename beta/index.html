@@ -899,6 +899,29 @@
                background:var(--danger); box-shadow:0 0 0 2px var(--ink);}
   /* O zoom do Leaflet volta para perto da borda, ao lado da lingueta */
   body.pend-aberta.pend-recolhida .leaflet-top.leaflet-left{left:34px !important;}
+  /* Painel INTEIRO escondido (beta.25): painel, colunas e divisórias saem, o
+     mapa fica com a largura toda e a lingueta da direita traz de volta.
+     ⚠️ !important porque aplicarArranjo() mexe no `hidden` das colunas a cada
+     resize; esconder por classe no body não briga com ele — o arranjo segue
+     intacto e volta igual. Só em tela larga: empilhado, o painel é a parte de
+     baixo da página e não cobre o mapa. */
+  .lingueta-painel{position:absolute; right:0; top:84px; z-index:1100; display:flex; flex-direction:column; align-items:center; gap:8px;
+               padding:12px 6px; min-width:32px; background:var(--panel); color:var(--amber); cursor:pointer;
+               border:1px solid var(--amber-dim); border-right:none; border-radius:10px 0 0 10px;
+               box-shadow:0 6px 18px var(--sombra); font:600 11.5px Inter,sans-serif;}
+  .lingueta-painel svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;}
+  .lingueta-painel .lg-txt{writing-mode:vertical-rl; transform:rotate(180deg); letter-spacing:.3px;}
+  .lingueta-painel:hover, .lingueta-painel:focus-visible{border-color:var(--amber); background:var(--hover);}
+  .lingueta-painel:focus-visible{outline:2px solid var(--teal); outline-offset:1px;}
+  .painel-btn[aria-pressed="true"]{color:var(--amber); border-color:var(--amber-dim);}
+  @media (min-width:761px){
+    body.painel-oculto main > .console,
+    body.painel-oculto main > .guia,
+    body.painel-oculto main > .divisor{display:none !important;}
+  }
+  @media (max-width:760px){
+    .painel-btn, .lingueta-painel{display:none !important;}
+  }
   @media (max-width:760px){
     /* Em tela estreita a gaveta é a faixa de baixo e o painel rola por baixo
        dela: uma lingueta fixa tamparia o painel (medido a 375px: cobria o
@@ -2409,6 +2432,16 @@
          ⚠️ Os ids e os `data-*-btn` são OS MESMOS de antes: quem liga cada
          comando continua achando o seu botão pelo mesmo seletor. -->
     <div class="cabecalho-acoes">
+      <!-- Esconder o painel INTEIRO (beta.25, pedido do usuário: "minimizar a aba
+           completa, com todos os módulos dentro ou fora"): some o painel e todas
+           as colunas, o mapa fica com a tela toda e uma lingueta na borda direita
+           traz tudo de volta. Ver ocultarPainel(). -->
+      <button class="pilula-cab painel-btn" id="painelBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/>
+        </svg>
+        <span class="painel-txt">Painel</span>
+      </button>
       <!-- O que o mapa mostra dos clientes (v8.15.0). Três estados, em ciclo:
            tudo à vista · os de fora da viagem mais fracos · os de fora escondidos.
            Não é `role="switch"` justamente por isso — switch é de dois estados,
@@ -2568,6 +2601,9 @@
     <!-- A gaveta recolhida (beta.24): lingueta na borda esquerda do mapa.
          Desenhada por pendAtualizarLingueta(). -->
     <button type="button" class="lingueta-pend" id="linguetaPend" hidden onclick="pendRecolher(false)"></button>
+    <!-- O painel escondido (beta.25): lingueta na borda direita do mapa -->
+    <button type="button" class="lingueta-painel" id="linguetaPainel" hidden
+            title="Mostrar o painel e as colunas" aria-label="Mostrar o painel e as colunas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg><span class="lg-txt">Painel</span></button>
     <!-- Colunas auxiliares (v4.4; até cinco desde a v8.30.0). Ordem na tela:
          mapa · … · coluna 3 · coluna 2 · painel. Cada uma só aparece quando
          tem algum módulo dentro, e não há buraco: se uma esvazia, as da
@@ -3006,7 +3042,7 @@
 // (6.1.1, 6.1.2…); mediana/grande sobe o do meio e zera o terceiro (6.2.0).
 // O terceiro número aparece SEMPRE (pedido do usuário em 15/09/2026).
 // O número aparece nas duas telas, escritório e campo.
-const VERSAO = '8.38.0-beta.24';
+const VERSAO = '8.38.0-beta.25';
 document.querySelectorAll('.versao').forEach(el => el.textContent = 'v' + VERSAO);
 
 
@@ -9915,6 +9951,40 @@ if (!modoCampoAtivo){
   // O arranjo da carga foi aplicado antes daqui: com algum módulo fechado, as
   // alturas e a divisória 3↔4 têm de ser refeitas já sabendo disso
   if (modulosRecolhidos().length) aplicarArranjo();
+}
+
+/* ---------------- Esconder o painel inteiro (8.38.0-beta.25) ----------------
+   Pedido do usuário, com print do painel: "quero poder minimizar a aba
+   completa, com todos os módulos dentro ou fora". O botão "Painel" do
+   cabeçalho esconde o painel E todas as colunas (estejam os módulos no
+   painel ou fora dele), o mapa fica com a tela toda e uma lingueta na borda
+   direita devolve tudo como estava. Guardado em `hg_painel_oculto`.
+   ⚠️ É só uma classe no body: o arranjo, as larguras e as alturas não são
+   tocados, então voltar é exato. As medidas que dependem das colunas
+   (`folgaDasColunas`) já descartam caixa de largura 0.
+   ⚠️ Tela estreita ignora: lá o painel fica embaixo do mapa, não em cima. */
+var CHAVE_PAINEL_OCULTO = 'hg_painel_oculto';
+function painelOculto(){ try{ return localStorage.getItem(CHAVE_PAINEL_OCULTO) === '1'; }catch(e){ return false; } }
+function ocultarPainel(ocultar, focar){
+  try{
+    if (ocultar) localStorage.setItem(CHAVE_PAINEL_OCULTO, '1');
+    else localStorage.removeItem(CHAVE_PAINEL_OCULTO);
+  }catch(e){}
+  document.body.classList.toggle('painel-oculto', ocultar);
+  const b = document.getElementById('painelBtn'), l = document.getElementById('linguetaPainel');
+  b.setAttribute('aria-pressed', String(ocultar));
+  b.title = ocultar ? 'Mostrar o painel e as colunas' : 'Esconder o painel e as colunas — o mapa fica com a tela toda';
+  b.querySelector('.painel-txt').textContent = ocultar ? 'Mostrar painel' : 'Painel';
+  l.hidden = !ocultar;
+  // O mapa mudou de largura: o Leaflet remede no quadro seguinte, com o
+  // layout novo valendo (e a gaveta solta é presa de novo dentro dele)
+  if (map) setTimeout(() => { map.invalidateSize({ animate:false }); if (pendAberta) pendAplicarPosicao(); }, 0);
+  if (focar) (ocultar ? l : b).focus();
+}
+if (!modoCampoAtivo){
+  document.getElementById('painelBtn').onclick = () => ocultarPainel(!document.body.classList.contains('painel-oculto'), true);
+  document.getElementById('linguetaPainel').onclick = () => ocultarPainel(false, true);
+  ocultarPainel(painelOculto(), false);
 }
 
 /* ---------------- Voltar para a origem (v6.3) ----------------

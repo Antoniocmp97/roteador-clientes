@@ -8907,3 +8907,18 @@ COMPARACAO-PAINEIS-E-PENDENCIAS.html (fora do repo); escolha dele: ponto 1 = C.
   rolagem 250 px mantida, zoom do Leaflet a 34 px; aba do cabeçalho devolve;
   ✕ e reabrir voltam ao normal; modo leve ligado e desligado; 375 px; console
   limpo.
+
+--------------------------------------------------------
+[05/12/2026] Beta 8.38.0-beta.25 — esconder o painel inteiro
+--------------------------------------------------------
+- Pedido com print: "minimizar a aba completa, com todos os módulos dentro
+  ou fora". Botão "Painel" no
+  cabeçalho esconde o painel e TODAS as colunas (módulos dentro ou fora do
+  painel, e também nas janelas soltas); o mapa fica com a tela toda e uma
+  lingueta na borda direita devolve tudo como estava. Guardado em
+  hg_painel_oculto. Só em tela larga (empilhado o painel não cobre o mapa).
+  Testado a 1600: com coluna 2 aberta, some tudo e volta com a coluna e o
+  arranjo iguais; vidro desligado o mapa vai de 886 para 1600 px e volta;
+  modo leve igual; janelas soltas 2 → 0 → 2; lembrado ao recarregar; a 375 px
+  o botão e a lingueta somem e o painel aparece; ausente na tela do campo;
+  console limpo.
